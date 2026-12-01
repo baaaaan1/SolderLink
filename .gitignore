@@ -1,0 +1,15 @@
+# Hasil instalasi dan build
+/node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/
+
+# Konfigurasi dan artefak lokal
+.env
+.env.*
+!.env.example
+*.local
+*.log
+/src-tauri/.cargo/config.toml
+/.hallmark/salt
+Thumbs.db
