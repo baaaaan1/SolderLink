@@ -1,0 +1,17 @@
+[
+ {
+  "date": "2026-12-01",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "entry": "Monitor tab with connection, current readings, and one scrolling graph",
+  "nav": "Monitor and Firmware tabs",
+  "signature": "Temperature and heater duty on a shared time axis",
+  "imagery": "Live chart produced from Rust mock telemetry",
+  "photos": [],
+  "waived": [],
+  "prompt": "Build a Windows bench companion for the ABToolkit T210 High-End."
+ }
+]
