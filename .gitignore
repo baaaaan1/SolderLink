@@ -1,4 +1,4 @@
-# Hasil instalasi dan build
+# Dependensi, hasil build, dan skema Tauri
 /node_modules/
 /dist/
 /src-tauri/target/
@@ -12,4 +12,12 @@
 *.log
 /src-tauri/.cargo/config.toml
 /.hallmark/salt
+
+# Rekaman USB mentah dan salinan pengaturan jendela di akar proyek
+/captures/
+/window-placement.json
+/window-placement.*.tmp
+
+# Metadata Windows
 Thumbs.db
+Desktop.ini

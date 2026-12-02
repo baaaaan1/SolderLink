@@ -1,0 +1,18 @@
+export type IconName =
+  | 'activity'
+  | 'check'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'copy'
+  | 'ellipsis'
+  | 'info'
+  | 'microchip'
+  | 'minus'
+  | 'palette'
+  | 'pause'
+  | 'play'
+  | 'plug'
+  | 'refresh-cw'
+  | 'square'
+  | 'unplug'
+  | 'x';

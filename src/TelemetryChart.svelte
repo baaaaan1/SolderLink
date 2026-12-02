@@ -1,27 +1,56 @@
 <script lang="ts">
-  import { hasReading, HISTORY_MS, HISTORY_SECONDS, type PlotSample } from './telemetry';
+  import { onMount } from 'svelte';
+  import { hasReading, HISTORY_MS, HISTORY_SECONDS, type PlotSample, type TelemetrySource } from './telemetry';
 
-  let { samples, endMs }: { samples: PlotSample[]; endMs: number } = $props();
+  let { samples, endMs, source, theme }: {
+    samples: PlotSample[];
+    endMs: number;
+    source: TelemetrySource;
+    theme: string;
+  } = $props();
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
   let height = $state(0);
+  let pixelRatio = $state(window.devicePixelRatio);
+  const adcOnly = $derived(source === 'usb' && !samples.some((sample) =>
+    hasReading(sample.tipTemperatureC) || hasReading(sample.setpointC) || hasReading(sample.heaterDutyPercent)
+  ));
+
+  onMount(() => {
+    function watchResolution() {
+      const query = window.matchMedia(`(resolution: ${pixelRatio}dppx)`);
+      query.addEventListener('change', updateResolution, { once: true });
+      return query;
+    }
+
+    function updateResolution() {
+      pixelRatio = window.devicePixelRatio;
+      resolution = watchResolution();
+    }
+
+    let resolution = watchResolution();
+    return () => resolution.removeEventListener('change', updateResolution);
+  });
 
   $effect(() => {
-    if (canvas && width > 0 && height > 0) draw(canvas, width, height, samples, endMs);
+    // Repaint in the new palette even while the telemetry is paused.
+    void theme;
+    if (canvas && width > 0 && height > 0) draw(canvas, width, height, pixelRatio, samples, endMs, adcOnly);
   });
 
   function draw(
     element: HTMLCanvasElement,
     width: number,
     height: number,
+    scale: number,
     samples: PlotSample[],
     endMs: number,
+    adcOnly: boolean,
   ) {
     const context = element.getContext('2d');
     if (!context) return;
     const ctx = context;
 
-    const scale = window.devicePixelRatio;
     const pixelWidth = Math.round(width * scale);
     const pixelHeight = Math.round(height * scale);
     if (element.width !== pixelWidth) element.width = pixelWidth;
@@ -31,21 +60,22 @@
 
     const styles = getComputedStyle(element);
     const token = (name: string) => styles.getPropertyValue(name).trim();
+    const mutedColor = token('--text-muted');
     const startMs = endMs - HISTORY_MS;
     const left = 38;
-    const right = width - 38;
-    const timeBaseline = height - 8;
-    const bottom = height - 32;
-    const top = 27;
-    const tickCount = width < 480 ? 5 : 7;
-    const ticks = Array.from({ length: tickCount }, (_, index) => index * HISTORY_SECONDS / (tickCount - 1));
+    const right = width - (adcOnly ? 8 : 38);
+    const compact = height < 155;
+    const timeBaseline = height - (compact ? 7 : 8);
+    const bottom = height - (compact ? 19 : 32);
+    const top = compact ? 19 : 27;
+    const tickInterval = HISTORY_SECONDS / 4;
     const xFor = (timestampMs: number) => left + (timestampMs - startMs) / HISTORY_MS * (right - left);
 
-    ctx.font = `11px ${token('--font-measured')}`;
+    ctx.font = `${compact ? 10 : 11}px ${token('--font-measured')}`;
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 1;
-    ctx.strokeStyle = token('--color-grid');
-    ctx.fillStyle = token('--color-muted');
+    ctx.strokeStyle = token('--chart-grid');
+    ctx.fillStyle = mutedColor;
 
     function gridLine(x1: number, y1: number, x2: number, y2: number) {
       ctx.beginPath();
@@ -54,77 +84,104 @@
       ctx.stroke();
     }
 
-    for (const seconds of ticks) {
+    for (let seconds = 0; seconds <= HISTORY_SECONDS; seconds += tickInterval) {
       const x = Math.round(xFor(startMs + seconds * 1_000));
       gridLine(x, top, x, bottom);
       ctx.textAlign = seconds === 0 ? 'left' : seconds === HISTORY_SECONDS ? 'right' : 'center';
-      ctx.fillText(seconds === HISTORY_SECONDS ? 'Sekarang' : `−${HISTORY_SECONDS - seconds} dtk`, x, timeBaseline);
+      ctx.fillText(seconds === HISTORY_SECONDS ? 'Now' : `−${HISTORY_SECONDS - seconds} s`, x, timeBaseline);
     }
-
-    const temperatureY = (value: number) => bottom - value / 400 * (bottom - top);
-    const dutyY = (value: number) => bottom - value / 100 * (bottom - top);
-    for (const duty of [0, 25, 50, 75, 100]) {
-      const y = Math.round(dutyY(duty));
-      gridLine(left, y, right, y);
-      ctx.textAlign = 'right';
-      ctx.fillText(String(duty * 4), left - 8, y);
-      ctx.textAlign = 'left';
-      ctx.fillText(String(duty), right + 8, y);
-    }
-    ctx.textAlign = 'left';
-    ctx.font = `12px ${token('--font-body')}`;
-    ctx.fillText('Suhu (°C)', left, 10);
-    ctx.textAlign = 'right';
-    ctx.fillText('Daya pemanas (%)', right, 10);
 
     function trace(
-      key: 'tipTemperatureC' | 'setpointC' | 'heaterDutyPercent',
+      key: 'tipTemperatureC' | 'setpointC' | 'heaterDutyPercent' | 'pa0Mean',
       color: string,
       yFor: (value: number) => number,
+      lineWidth: number,
       dash: number[] = [],
     ) {
+      const halfWidth = lineWidth / 2;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(left - 1, top - 1, right - left + 2, bottom - top + 2);
+      ctx.rect(left - halfWidth, top - halfWidth, right - left + lineWidth, bottom - top + lineWidth);
       ctx.clip();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.setLineDash(dash);
-      ctx.lineWidth = 2;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
 
-      let previousWasValid = false;
+      let previousY: number | undefined;
       for (const sample of samples) {
-        const value = sample[key];
+        const value = sample[key] ?? null;
         if (!hasReading(value)) {
-          previousWasValid = false;
+          previousY = undefined;
           continue;
         }
 
         const x = xFor(sample.timestampMs);
         const y = yFor(value);
-        if (previousWasValid && !sample.gapBefore) {
+        if (previousY !== undefined && !sample.gapBefore) {
+          if (key === 'heaterDutyPercent') ctx.lineTo(x, previousY);
           ctx.lineTo(x, y);
         } else {
           ctx.moveTo(x, y);
-          ctx.fillRect(x - 1, y - 1, 2, 2);
+          ctx.fillRect(x - halfWidth, y - halfWidth, lineWidth, lineWidth);
         }
-        previousWasValid = true;
+        previousY = y;
       }
 
       ctx.stroke();
       ctx.restore();
     }
 
-    trace('setpointC', token('--color-trace-target'), temperatureY, [7, 4]);
-    trace('heaterDutyPercent', token('--color-trace-duty'), dutyY, [2, 4]);
-    trace('tipTemperatureC', token('--color-trace-tip'), temperatureY);
+    const yScale = (maximum: number) => (value: number) => bottom - value / maximum * (bottom - top);
+    if (adcOnly) {
+      const adcY = yScale(4095);
+      for (const count of [0, 1024, 2048, 3072, 4095]) {
+        const y = Math.round(adcY(count));
+        gridLine(left, y, right, y);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(count), left - 8, y);
+      }
+      ctx.textAlign = 'left';
+      ctx.font = `${compact ? 11 : 12}px ${token('--font-body')}`;
+      ctx.fillText('Tip ADC (ADC counts)', left, compact ? 7 : 10);
+      trace('pa0Mean', token('--chart-primary'), adcY, 2.5);
+      return;
+    }
+
+    const temperatureY = yScale(400);
+    const dutyY = yScale(100);
+    const dutyColor = token('--chart-heater-duty');
+    for (const duty of [0, 25, 50, 75, 100]) {
+      const y = Math.round(dutyY(duty));
+      gridLine(left, y, right, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = mutedColor;
+      ctx.fillText(String(duty * 4), left - 8, y);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = dutyColor;
+      ctx.fillText(String(duty), right + 8, y);
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = mutedColor;
+    ctx.font = `${compact ? 11 : 12}px ${token('--font-body')}`;
+    ctx.fillText('Temperature (°C)', left, compact ? 7 : 10);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = dutyColor;
+    ctx.fillText('Heater Duty (%)', right, compact ? 7 : 10);
+
+    trace('heaterDutyPercent', dutyColor, dutyY, 1.25);
+    trace('setpointC', token('--chart-setpoint'), temperatureY, 1.25, [6, 4]);
+    trace('tipTemperatureC', token('--chart-primary'), temperatureY, 2.5);
   }
 </script>
 
 <div
   role="img"
-  aria-label={`Grafik ${HISTORY_SECONDS} detik untuk suhu ujung, suhu target, dan daya pemanas dengan sumbu waktu bersama.`}
+  aria-label={adcOnly
+    ? `Tip ADC (ADC counts) over the last ${HISTORY_SECONDS} seconds.`
+    : `Actual Temp, Setpoint, and Heater Duty over the last ${HISTORY_SECONDS} seconds.`}
 >
   <canvas aria-hidden="true" bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height}></canvas>
 </div>
