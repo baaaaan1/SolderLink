@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getVersion } from '@tauri-apps/api/app';
-  import { isTauri } from '@tauri-apps/api/core';
+  import { invoke, isTauri } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import tauriConfig from '../src-tauri/tauri.conf.json';
   import Icon from './Icon.svelte';
@@ -31,6 +31,13 @@
   type View = 'monitor' | 'firmware';
   type Theme = 'system' | 'light' | 'dark';
   type Connection = UsbTelemetryEvent['state'] | 'connected' | 'error';
+  const defaultWindow = tauriConfig.app.windows[0];
+  const windowSizes = [
+    { label: 'Mini', width: defaultWindow.minWidth, height: defaultWindow.minHeight },
+    { label: 'Compact', width: 640, height: 480 },
+    { label: 'Default', width: defaultWindow.width, height: defaultWindow.height },
+    { label: 'Large', width: 1440, height: 900 },
+  ];
   const unavailable = '—';
   const connectionText: Record<Connection, string> = {
     waiting: 'Waiting for Data',
@@ -59,7 +66,6 @@
 
   const appWindow = isTauri() ? getCurrentWindow() : undefined;
   const systemThemeQuery = window.matchMedia('(prefers-color-scheme: light)');
-  const wideMonitorQuery = window.matchMedia('(min-width: 820px)');
   const themePreference = 't210-link-theme';
   const storedTheme = localStorage.getItem(themePreference);
   let view = $state<View>('monitor');
@@ -72,7 +78,7 @@
   const activeTheme = $derived(theme === 'system' ? systemTheme : theme);
   let source = $state<TelemetrySource>('mock');
   let paused = $state(false);
-  let diagnosticsOpen = $state(wideMonitorQuery.matches);
+  let diagnosticsOpen = $state(window.matchMedia('(min-width: 1100px)').matches);
   let connection = $state<Connection>('waiting');
   let usbSession = $state.raw<UsbTelemetrySubscription>();
   let usbOperation = $state<'connecting' | 'disconnecting'>();
@@ -95,7 +101,7 @@
   );
   const pauseLabel = $derived(paused ? 'Resume View' : 'Pause View');
   const thermalReadings = $derived([
-    { label: 'Actual Temp', value: plot.latest?.tipTemperatureC ?? null, unit: '°C', series: 'tip' },
+    { label: 'Tip Temp', value: plot.latest?.tipTemperatureC ?? null, unit: '°C', series: 'tip' },
     { label: 'Setpoint', value: plot.latest?.setpointC ?? null, unit: '°C', series: 'setpoint' },
     { label: 'Heater Duty', value: plot.latest?.heaterDutyPercent ?? null, unit: '%', series: 'heater' },
   ]);
@@ -303,20 +309,17 @@
     systemTheme = event.matches ? 'light' : 'dark';
   }
 
-  function onMonitorWidthChange(event: MediaQueryListEvent) {
-    diagnosticsOpen = event.matches;
-  }
-
   $effect.pre(() => {
     document.documentElement.dataset.theme = activeTheme;
   });
 
-  function runWindowAction(action: 'minimize' | 'toggleMaximize' | 'close') {
+  function runWindowAction(action: 'minimize' | 'toggleMaximize' | 'close' | { width: number; height: number }) {
     if (!appWindow) return;
     windowError = undefined;
-    void appWindow[action]().catch((error) => {
+    const request = typeof action === 'string' ? appWindow[action]() : invoke<void>('resize_window', action);
+    void request.catch((error) => {
       console.error(error);
-      windowError = 'Could not run the window action.';
+      windowError = typeof action === 'string' ? 'Could not run the window action.' : 'Could not resize the window.';
     });
   }
 
@@ -324,7 +327,6 @@
     mounted = true;
     readView();
     systemThemeQuery.addEventListener('change', onSystemThemeChange);
-    wideMonitorQuery.addEventListener('change', onMonitorWidthChange);
 
     let unlistenResize: (() => void) | undefined;
     const nativeWindow = appWindow;
@@ -359,7 +361,6 @@
       mounted = false;
       window.clearInterval(watchdog);
       systemThemeQuery.removeEventListener('change', onSystemThemeChange);
-      wideMonitorQuery.removeEventListener('change', onMonitorWidthChange);
       unlistenResize?.();
       unsubscribeMock?.();
       void usbSession?.disconnect().catch(console.error);
@@ -382,6 +383,7 @@
   {version}
   nativeWindow={!!appWindow}
   {maximized}
+  {windowSizes}
   onSelectPort={(port) => selectedPort = port}
   onRefresh={refreshPorts}
   onConnect={connectUsb}
@@ -390,12 +392,13 @@
   onViewChange={openView}
   onTheme={changeTheme}
   onAbout={() => aboutDialog.showModal()}
+  onResizeWindow={(width, height) => runWindowAction({ width, height })}
   onMinimize={() => runWindowAction('minimize')}
   onToggleMaximize={() => runWindowAction('toggleMaximize')}
   onClose={() => runWindowAction('close')}
 />
 
-<main class="shell workspace">
+<main class={['shell workspace', { 'monitor-workspace': view === 'monitor' }]}>
   {#if windowError}
     <p class="workspace-error" role="alert">{windowError}</p>
   {/if}
@@ -439,29 +442,27 @@
       </dl>
 
       <div class="monitor-content">
-        <div class="history">
-          <div class="history-heading">
-            <h1 id="history-heading" class={{ 'visually-hidden': source === 'usb' }}>Telemetry History</h1>
-            {#if source === 'mock'}
-              <ul class="legend" aria-label="Graph Legend">
-                {#each thermalReadings as reading (reading.label)}
-                  <li><span class={['swatch', reading.series]} aria-hidden="true"></span>{reading.label}</li>
-                {/each}
-              </ul>
-            {/if}
-          </div>
-          <div class="chart">
-            <TelemetryChart samples={plot.samples} endMs={plot.endMs} {source} theme={activeTheme} />
-            {#if plot.samples.length === 0 && source === 'usb' && connection !== 'live'}
-              <div class="chart-empty">
-                {connection === 'disconnected' ? 'Select a COM port and connect from the Connection menu.' : 'Waiting for valid USB samples…'}
-              </div>
-            {:else if plot.samples.length === 0 && (connection === 'waiting' || connection === 'error')}
-              <div class="chart-empty">
-                {connection === 'error' ? 'Could not start mock telemetry.' : 'Waiting for telemetry samples…'}
-              </div>
-            {/if}
-          </div>
+        <div class="history-heading">
+          <h1 id="history-heading" class={{ 'visually-hidden': source === 'usb' }}>Telemetry History</h1>
+          {#if source === 'mock'}
+            <ul class="legend" aria-label="Graph Legend">
+              {#each thermalReadings as reading (reading.label)}
+                <li><span class={['swatch', reading.series]} aria-hidden="true"></span>{reading.label}</li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+        <div class="chart">
+          <TelemetryChart samples={plot.samples} endMs={plot.endMs} {source} theme={activeTheme} />
+          {#if plot.samples.length === 0 && source === 'usb' && connection !== 'live'}
+            <div class="chart-empty">
+              {connection === 'disconnected' ? 'Select a COM port and connect from the Connection menu.' : 'Waiting for valid USB samples…'}
+            </div>
+          {:else if plot.samples.length === 0 && (connection === 'waiting' || connection === 'error')}
+            <div class="chart-empty">
+              {connection === 'error' ? 'Could not start mock telemetry.' : 'Waiting for telemetry samples…'}
+            </div>
+          {/if}
         </div>
 
         <details class="diagnostics" bind:open={diagnosticsOpen}>

@@ -62,16 +62,27 @@
     const token = (name: string) => styles.getPropertyValue(name).trim();
     const mutedColor = token('--text-muted');
     const startMs = endMs - HISTORY_MS;
-    const left = 38;
-    const right = width - (adcOnly ? 8 : 38);
     const compact = height < 155;
-    const timeBaseline = height - (compact ? 7 : 8);
-    const bottom = height - (compact ? 19 : 32);
-    const top = compact ? 19 : 27;
-    const tickInterval = HISTORY_SECONDS / 4;
-    const xFor = (timestampMs: number) => left + (timestampMs - startMs) / HISTORY_MS * (right - left);
+    const tickSize = compact ? 10 : Number.parseFloat(styles.fontSize);
+    const titleFont = `${tickSize + 1}px ${token('--font-body')}`;
+    const extraSpacing = Math.max(0, Math.round(tickSize - 11));
+    const axisLabelGap = 8;
 
-    ctx.font = `${compact ? 10 : 11}px ${token('--font-measured')}`;
+    ctx.font = `${tickSize}px ${token('--font-measured')}`;
+    const axisInset = (label: string) => Math.max(38, Math.ceil(ctx.measureText(label).width) + axisLabelGap + 4);
+    const left = axisInset(adcOnly ? '4095' : '400');
+    const right = width - (adcOnly ? 8 : axisInset('100'));
+    const plotWidth = right - left;
+    const titleBaseline = compact ? 7 : 10 + extraSpacing;
+    const timeBaseline = height - (compact ? 7 : 8 + extraSpacing);
+    const bottom = height - (compact ? 19 : 32 + extraSpacing * 2);
+    const top = compact ? 19 : 27 + extraSpacing * 2;
+    const minTickSpacing = 96;
+    const tickInterval = [10, 15, 20].find((seconds) =>
+      (plotWidth * seconds) / HISTORY_SECONDS >= minTickSpacing
+    ) ?? 30;
+    const xFor = (timestampMs: number) => left + (timestampMs - startMs) / HISTORY_MS * plotWidth;
+
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 1;
     ctx.strokeStyle = token('--chart-grid');
@@ -141,11 +152,11 @@
         const y = Math.round(adcY(count));
         gridLine(left, y, right, y);
         ctx.textAlign = 'right';
-        ctx.fillText(String(count), left - 8, y);
+        ctx.fillText(String(count), left - axisLabelGap, y);
       }
       ctx.textAlign = 'left';
-      ctx.font = `${compact ? 11 : 12}px ${token('--font-body')}`;
-      ctx.fillText('Tip ADC (ADC counts)', left, compact ? 7 : 10);
+      ctx.font = titleFont;
+      ctx.fillText('Tip ADC (ADC counts)', left, titleBaseline);
       trace('pa0Mean', token('--chart-primary'), adcY, 2.5);
       return;
     }
@@ -158,18 +169,18 @@
       gridLine(left, y, right, y);
       ctx.textAlign = 'right';
       ctx.fillStyle = mutedColor;
-      ctx.fillText(String(duty * 4), left - 8, y);
+      ctx.fillText(String(duty * 4), left - axisLabelGap, y);
       ctx.textAlign = 'left';
       ctx.fillStyle = dutyColor;
-      ctx.fillText(String(duty), right + 8, y);
+      ctx.fillText(String(duty), right + axisLabelGap, y);
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = mutedColor;
-    ctx.font = `${compact ? 11 : 12}px ${token('--font-body')}`;
-    ctx.fillText('Temperature (°C)', left, compact ? 7 : 10);
+    ctx.font = titleFont;
+    ctx.fillText('Temperature (°C)', left, titleBaseline);
     ctx.textAlign = 'right';
     ctx.fillStyle = dutyColor;
-    ctx.fillText('Heater Duty (%)', right, compact ? 7 : 10);
+    ctx.fillText('Heater Duty (%)', right, titleBaseline);
 
     trace('heaterDutyPercent', dutyColor, dutyY, 1.25);
     trace('setpointC', token('--chart-setpoint'), temperatureY, 1.25, [6, 4]);
@@ -181,7 +192,7 @@
   role="img"
   aria-label={adcOnly
     ? `Tip ADC (ADC counts) over the last ${HISTORY_SECONDS} seconds.`
-    : `Actual Temp, Setpoint, and Heater Duty over the last ${HISTORY_SECONDS} seconds.`}
+    : `Tip Temp, Setpoint, and Heater Duty over the last ${HISTORY_SECONDS} seconds.`}
 >
   <canvas aria-hidden="true" bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height}></canvas>
 </div>

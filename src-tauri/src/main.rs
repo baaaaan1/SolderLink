@@ -28,7 +28,8 @@ fn main() {
             telemetry::stop_mock_telemetry,
             usb_telemetry::list_usb_ports,
             usb_telemetry::connect_usb_telemetry,
-            usb_telemetry::disconnect_usb_telemetry
+            usb_telemetry::disconnect_usb_telemetry,
+            window_placement::resize_window
         ])
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
