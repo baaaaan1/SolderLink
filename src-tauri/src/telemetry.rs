@@ -64,7 +64,7 @@ impl TelemetrySample {
             48_000..58_000 => {
                 let heating = seconds - 48.0;
                 (
-                    DeviceState::Active,
+                    DeviceState::Startup,
                     Some(WORKING_SETPOINT_C - 177.5 * (-heating / 2.1).exp()),
                     target,
                     Some(24.0 + 68.0 * (-heating / 2.6).exp()),
@@ -113,7 +113,7 @@ pub(crate) fn start_mock_telemetry(
     on_event: Channel<TelemetrySample>,
     telemetry: State<'_, MockTelemetry>,
 ) -> Result<(), &'static str> {
-    let mut subscription = telemetry.0.lock().map_err(|_| "Telemetri tidak tersedia")?;
+    let mut subscription = telemetry.0.lock().map_err(|_| "Telemetry is unavailable")?;
     if subscription
         .as_ref()
         .is_some_and(|sub| sub.id == subscription_id)
@@ -147,7 +147,7 @@ pub(crate) fn stop_mock_telemetry(
     subscription_id: String,
     telemetry: State<'_, MockTelemetry>,
 ) -> Result<(), &'static str> {
-    let mut subscription = telemetry.0.lock().map_err(|_| "Telemetri tidak tersedia")?;
+    let mut subscription = telemetry.0.lock().map_err(|_| "Telemetry is unavailable")?;
     if subscription
         .as_ref()
         .is_some_and(|sub| sub.id == subscription_id)
@@ -167,7 +167,7 @@ mod tests {
             (0, DeviceState::Startup),
             (12_000, DeviceState::Active),
             (36_000, DeviceState::Sleep),
-            (48_000, DeviceState::Active),
+            (48_000, DeviceState::Startup),
             (58_000, DeviceState::Fault),
             (62_000, DeviceState::Stale),
             (66_000, DeviceState::Disconnected),
