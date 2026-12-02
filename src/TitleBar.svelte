@@ -7,7 +7,7 @@
   type Theme = 'system' | 'light' | 'dark';
   type View = 'monitor' | 'firmware';
   type RootMenu = 'connection' | 'view' | 'help' | 'overflow';
-  type Menu = RootMenu | 'ports';
+  type Menu = RootMenu | 'ports' | 'window-size';
   type MenuItem = {
     id: string;
     label: string;
@@ -33,6 +33,7 @@
     version: string;
     nativeWindow: boolean;
     maximized: boolean;
+    windowSizes: readonly { label: string; width: number; height: number }[];
     onSelectPort: (port: string) => void;
     onRefresh: () => void;
     onConnect: () => void;
@@ -41,6 +42,7 @@
     onViewChange: (view: View) => void;
     onTheme: (theme: Theme) => void;
     onAbout: () => void;
+    onResizeWindow: (width: number, height: number) => void;
     onMinimize: () => void;
     onToggleMaximize: () => void;
     onClose: () => void;
@@ -48,8 +50,8 @@
 
   let {
     ports, selectedPort, selectedPortLabel, source, refreshing, usbConnected, usbBusy, view, theme, version,
-    nativeWindow, maximized, onSelectPort, onRefresh, onConnect, onDisconnect, onSource,
-    onViewChange, onTheme, onAbout, onMinimize, onToggleMaximize, onClose,
+    nativeWindow, maximized, windowSizes, onSelectPort, onRefresh, onConnect, onDisconnect, onSource,
+    onViewChange, onTheme, onAbout, onResizeWindow, onMinimize, onToggleMaximize, onClose,
   }: Props = $props();
 
   const mainMenus = ['connection', 'view', 'help'] as const;
@@ -60,6 +62,7 @@
     help: 'Help',
     overflow: 'Application Menu',
     ports: 'COM Ports',
+    'window-size': 'Window Size',
   };
   const themes: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 
@@ -110,8 +113,18 @@
           }))
           : [{ id: 'no-ports', label: 'No COM Ports', disabled: true }]];
       case 'view':
-        return [(Object.keys(themes) as Theme[]).map((choice) => ({
-          id: choice, label: themes[choice], checked: theme === choice, action: () => onTheme(choice),
+        return [
+          (Object.keys(themes) as Theme[]).map((choice) => ({
+            id: choice, label: themes[choice], checked: theme === choice, action: () => onTheme(choice),
+          })),
+          [{ id: 'window-size', label: menuNames['window-size'], submenu: 'window-size', disabled: !nativeWindow }],
+        ];
+      case 'window-size':
+        return [windowSizes.map(({ label, width, height }) => ({
+          id: label,
+          label,
+          detail: `${width} × ${height}`,
+          action: () => onResizeWindow(width, height),
         }))];
       case 'help':
         return [[{ id: 'about', label: 'About', icon: 'info', detail: version ? `v${version}` : undefined, action: onAbout }]];

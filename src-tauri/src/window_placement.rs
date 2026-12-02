@@ -6,7 +6,10 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{LogicalSize, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent};
+use tauri::{
+    ipc::InvokeError, LogicalSize, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow,
+    WindowEvent,
+};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 struct Placement {
@@ -46,6 +49,10 @@ impl Placement {
     }
 
     fn fit(self, displays: &Displays) -> Self {
+        self.fit_size(displays, self.size.to_logical(self.scale_factor))
+    }
+
+    fn fit_size(self, displays: &Displays, size: LogicalSize<f64>) -> Self {
         let closest = displays
             .areas
             .iter()
@@ -61,10 +68,7 @@ impl Placement {
         };
 
         // Keep the client size in logical pixels when restoring on a different DPI.
-        let size: PhysicalSize<u32> = self
-            .size
-            .to_logical::<f64>(self.scale_factor)
-            .to_physical(area.scale_factor);
+        let size: PhysicalSize<u32> = size.to_physical(area.scale_factor);
         // The undecorated Windows window still has a native resize border.
         let frame: PhysicalSize<u32> = self.frame.to_physical(area.scale_factor);
         let available_width = area.size.width.saturating_sub(frame.width);
@@ -210,6 +214,28 @@ fn save(path: &Path, placement: Placement) -> io::Result<()> {
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&temporary, serde_json::to_vec(&placement)?)?;
     fs::rename(temporary, path)
+}
+
+#[tauri::command]
+pub(crate) fn resize_window(
+    window: WebviewWindow,
+    width: u32,
+    height: u32,
+) -> Result<(), InvokeError> {
+    if width == 0 || height == 0 {
+        return Err("Window size must be positive.".into());
+    }
+    if window.is_maximized()? {
+        window.unmaximize()?;
+    }
+
+    let size = LogicalSize::new(f64::from(width), f64::from(height));
+    if let Some((placement, displays)) = Placement::read(&window).zip(Displays::read(&window)) {
+        placement.fit_size(&displays, size).apply(&window)?;
+    } else {
+        window.set_size(size)?;
+    }
+    Ok(())
 }
 
 pub fn restore_and_watch(window: &WebviewWindow, path: PathBuf) -> tauri::Result<()> {
@@ -367,6 +393,23 @@ mod tests {
         .fit(&displays);
         assert_eq!(placement.position, PhysicalPosition::new(932, 401));
         assert_eq!(placement.size, PhysicalSize::new(420, 320));
+    }
+
+    #[test]
+    fn a_larger_size_fits_the_same_monitor_at_its_dpi() {
+        let displays = Displays {
+            areas: vec![EXTERNAL, PRIMARY],
+            primary: Some(PRIMARY),
+        };
+        let current = Placement {
+            position: PhysicalPosition::new(-600, 500),
+            frame: LogicalSize::new(12.0, 6.0),
+            ..COMPACT_ON_EXTERNAL
+        };
+        let resized = current.fit_size(&displays, LogicalSize::new(1440.0, 900.0));
+        assert_eq!(resized.scale_factor, EXTERNAL.scale_factor);
+        assert_eq!(resized.position, EXTERNAL.position);
+        assert_eq!(resized.size, PhysicalSize::new(1902, 1031));
     }
 
     #[test]

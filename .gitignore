@@ -1,20 +1,24 @@
-# Dependensi, hasil build, dan skema Tauri
+# Dependensi dan hasil kompilasi frontend
 /node_modules/
 /dist/
+
+# Hasil kompilasi Rust, installer, dan skema Tauri
 /src-tauri/target/
 /src-tauri/gen/
 
-# Konfigurasi dan artefak lokal
+# Konfigurasi lokal
 .env
 .env.*
 !.env.example
 *.local
-*.log
 /src-tauri/.cargo/config.toml
 /.hallmark/salt
 
-# Rekaman USB mentah dan salinan pengaturan jendela di akar proyek
+# Log dan rekaman USB lokal
+*.log
 /captures/
+
+# Salinan posisi jendela di akar proyek
 /window-placement.json
 /window-placement.*.tmp
 

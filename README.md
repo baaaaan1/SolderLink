@@ -1,132 +1,107 @@
 # T210 Link
 
-[![Platform Windows](https://img.shields.io/badge/Platform-Windows-0F6CBD?style=flat-square)](#mulai-cepat)
+**T210 Link** adalah aplikasi desktop Windows untuk memantau stasiun solder **ABToolkit T210 High-End**. Gunakan **Live USB** untuk membaca diagnostik perangkat atau **Mock** untuk mencoba monitor tanpa stasiun.
+
+[![Platform Windows](https://img.shields.io/badge/Platform-Windows-0F6CBD?style=flat-square)](#prasyarat)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-087E8B?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-C4380B?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/docs/svelte/overview)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/docs/)
 [![Rust](https://img.shields.io/badge/Rust-854D2A?style=flat-square&logo=rust&logoColor=white)](https://doc.rust-lang.org/book/)
 
-**T210 Link** adalah aplikasi desktop Windows untuk memantau dan membaca diagnostik stasiun solder **ABToolkit T210 High-End** melalui USB. Aplikasi ini juga menyediakan mode simulasi untuk mencoba monitor tanpa perangkat.
-
-[Fitur](#fitur) · [Mulai cepat](#mulai-cepat) · [Penggunaan](#penggunaan) · [Build Windows](#build-windows) · [Arsitektur](#arsitektur) · [Pengujian](#pengujian)
+[✨ Fitur](#fitur) · [🚀 Mulai cepat](#mulai-cepat) · [🔌 Penggunaan](#penggunaan) · [📦 Kompilasi Windows](#kompilasi-windows) · [🧩 Struktur proyek](#struktur-proyek) · [🧪 Pengujian](docs/pengujian.md) · [🤝 Kontribusi](#kontribusi)
 
 ## Fitur
 
-| Fitur | Kemampuan saat ini |
+| Fitur | Kemampuan |
 | --- | --- |
-| **Monitor · Mock** | Menyimulasikan **Actual Temp**, **Setpoint**, dan **Heater Duty** pada 5 Hz dengan sumbu waktu bersama. Simulasi mencakup pemanasan, standby, sleep, fault, data kedaluwarsa, dan koneksi terputus. |
-| **Monitor · Live USB** | Membaca diagnostik firmware `main_off_only` melalui port COM. Grafik **Tip ADC** menampilkan `pa0_mean` dalam hitungan ADC. Panel **Diagnostics** juga menampilkan estimasi tegangan suplai dan suhu NTC jika tersedia. |
-| **Riwayat dan Pause View** | Grafik menyimpan hingga 120 detik riwayat. **Pause View** membekukan grafik dan angka pembacaan. Indikator koneksi tetap diperbarui dan pengambilan sampel terus berjalan, termasuk saat tab **Firmware** terbuka. **Resume View** menampilkan data terbaru. |
-| **Jendela Windows** | Bilah judul menyediakan menu ringkas saat jendela sempit. Aplikasi memulihkan ukuran dan posisi jendela saat dibuka kembali. |
-| **Firmware** | Pembaruan firmware melalui USB belum tersedia. |
+| **Mock** | Simulasi **Tip Temp**, **Setpoint**, dan **Heater Duty** pada 5 Hz. Simulasi mencakup pemanasan, siaga, tidur, gangguan, data kedaluwarsa, dan putus koneksi. |
+| **Live USB** | Grafik **Tip ADC** dari `pa0_mean` firmware `main_off_only`. Panel **Diagnostics** juga menampilkan estimasi tegangan suplai dan suhu NTC jika tersedia. |
+| **Riwayat** | Grafik hingga 120 detik dengan sumbu waktu bersama. Interval penanda waktu menyesuaikan lebar grafik. |
+| **Jendela** | Pilihan tema, empat pilihan ukuran jendela, dan pemulihan posisi saat aplikasi dibuka kembali. |
 
-Di mode **Live USB**, **Actual Temp**, **Setpoint**, **Heater Duty**, dan **Status** tampil sebagai `—`. Indikator koneksi dan nama port tampil di bagian atas Monitor. Grafik menampilkan celah untuk sampel yang hilang atau kedaluwarsa. Saat tampilan berjalan, pembacaan USB dikosongkan jika data kedaluwarsa atau port terputus.
+> [!NOTE]
+> Pada mode **Live USB**, **Tip Temp**, **Setpoint**, **Heater Duty**, dan **Status** tampil sebagai `—`. Pembaruan firmware melalui USB belum tersedia.
 
 ## Mulai cepat
 
-### Prasyarat Windows
+### Prasyarat
 
+- Git untuk mengambil repositori.
 - Node.js 22.12 atau lebih baru dalam seri 22, beserta npm. Versi lain yang didukung tercantum di [package.json](package.json).
 - Rust stable dengan toolchain MSVC dan komponen `rustfmt`.
 - Microsoft C++ Build Tools dengan workload **Desktop development with C++**, serta Microsoft Edge WebView2 Runtime. [Panduan prasyarat Windows untuk Tauri](https://v2.tauri.app/start/prerequisites/#windows).
 
-### Menjalankan aplikasi
+### Jalankan dari sumber
 
-Jalankan dari direktori proyek melalui PowerShell.
+Buka PowerShell untuk mengunduh repositori dan menjalankan aplikasi. Jika repositori sudah tersedia, jalankan dua perintah `npm` dari direktori proyek.
 
 ```powershell
+git clone https://github.com/baaaaan1/T210-Link.git
+Set-Location T210-Link
 npm ci
 npm run tauri dev
 ```
 
 ## Penggunaan
 
-### Simulasi tanpa stasiun
+### Coba simulasi
 
 Aplikasi membuka **Monitor** dalam mode **Mock**. Untuk kembali dari Live USB ke simulasi, pilih **Connection → Mock**. Riwayat grafik dimulai ulang saat sumber data berubah.
 
-### Menghubungkan stasiun melalui USB
+### Hubungkan stasiun melalui USB
 
 1. Sambungkan stasiun yang menjalankan firmware `main_off_only` ke PC melalui USB.
 2. Pilih **Connection → Live USB** untuk memindai port. Jika hanya ada satu port, aplikasi memilihnya secara otomatis.
 3. Pilih port stasiun melalui **Connection → COM Ports**. Nama perangkat muncul di samping nomor COM jika tersedia. Gunakan **Connection → Refresh** untuk memindai ulang.
-4. Pilih **Connection → Connect**, lalu buka **Monitor**. Indikator berubah dari **Waiting for Data** ke **Connected** setelah frame valid diterima. Buka **Diagnostics** untuk melihat pembacaan dan detail **USB Error** jika muncul.
+4. Pilih **Connection → Connect**, lalu buka **Monitor**. Indikator di samping nama port berubah dari **Waiting for Data** ke **Connected** setelah frame valid diterima. Buka **Diagnostics** untuk melihat pembacaan dan detail **USB Error** jika muncul.
 
-Gunakan **Connection → Disconnect** sebelum mengganti port. Jika kabel dicabut, pasang kembali, pilih **Refresh**, verifikasi port, lalu pilih **Connect** lagi. Parser mengabaikan CSV dari T210 Connect lama. [Contoh frame USB](src-tauri/tests/fixtures).
+Untuk mengganti port, pilih **Connection → Disconnect** terlebih dahulu. Setelah memasang kembali kabel yang tercabut, pilih **Refresh**, periksa port, lalu pilih **Connect** lagi. Parser mengabaikan CSV dari T210 Connect lama. [Contoh frame USB](src-tauri/tests/fixtures).
 
-### Navigasi, tema, dan jendela
+### Gunakan monitor
 
-Gunakan **Monitor** dan **Firmware** di bilah judul untuk berpindah tampilan. Saat jendela sempit, buka **⋯** untuk mengakses **Connection**, **View**, dan **Help**. Menu **View** menyediakan tema **System**, **Light**, dan **Dark**. Pilihan tema diingat saat aplikasi dibuka kembali. Buka **Help → About** untuk melihat versi aplikasi.
+- Pilih **Pause View** untuk membekukan grafik dan angka pembacaan. Indikator koneksi dan pengambilan sampel tetap berjalan, termasuk saat tab **Firmware** terbuka. Pilih **Resume View** untuk kembali ke data terbaru.
+- Buka atau tutup **Diagnostics** dari judul panel. Pada jendela lebar, panel yang terbuka berada di samping grafik. Pada jendela sempit, panel berada di bawah grafik.
+- Grafik menampilkan celah saat sampel hilang atau kedaluwarsa. Saat tampilan berjalan, pembacaan **Live USB** dikosongkan jika data kedaluwarsa atau port terputus.
 
-Tekan **Tab** untuk memfokuskan menu, tombol panah untuk berpindah, dan **Enter** untuk memilih. **Esc** kembali satu tingkat dan mengembalikan fokus ke tombol pemicu saat menu utama tertutup.
+### Atur jendela dan tema
 
-Saat ditutup, aplikasi menyimpan ukuran dan posisi normal jendela di `%LOCALAPPDATA%\id.abtoolkit.t210-link\window-placement.json`. Jika konfigurasi monitor berubah, aplikasi menyesuaikan posisi dan skala jendela dengan area kerja yang tersedia.
+- Pilih **Monitor** atau **Firmware** di bilah judul untuk berpindah tampilan. Saat jendela sempit, buka **⋯** untuk mengakses **Connection**, **View**, dan **Help**.
+- Pilih **System**, **Light**, atau **Dark** dari menu **View**. Aplikasi mengingat pilihan tema. Versi aplikasi tersedia di **Help → About**.
+- Pilih **View → Window Size** untuk mengatur ukuran. Aplikasi menyesuaikan ukuran dengan area kerja dan skala DPI monitor.
 
-## Build Windows
+| Pilihan | Ukuran (piksel logis) |
+| --- | --- |
+| **Mini** | 420 × 320 |
+| **Compact** | 640 × 480 |
+| **Default** | 1120 × 800 |
+| **Large** | 1440 × 900 |
 
-Buat installer Windows (NSIS) dari direktori proyek. Hasil build tersedia di `src-tauri/target/release/bundle/nsis/`.
+Tekan **Tab** untuk memfokuskan menu, tombol panah untuk berpindah, dan **Enter** untuk memilih. **Esc** kembali satu tingkat dan mengembalikan fokus ke tombol pembuka menu ketika menu utama tertutup.
 
-```powershell
-npm run tauri build
-```
+Aplikasi menyimpan ukuran dan posisi normal jendela saat ditutup, di `%LOCALAPPDATA%\id.abtoolkit.t210-link\window-placement.json`.
 
-Untuk membuat executable debug dengan aset frontend yang sudah tertanam, jalankan perintah berikut. Hasilnya tersedia di `src-tauri/target/debug/t210-link.exe`.
+## Kompilasi Windows
 
-```powershell
-npm run tauri build -- --debug --no-bundle
-```
+Jalankan dari direktori proyek setelah `npm ci`.
 
-### Artefak lokal
+| Target | Perintah | Lokasi hasil |
+| --- | --- | --- |
+| Installer NSIS | `npm run tauri build` | `src-tauri/target/release/bundle/nsis/` |
+| Aplikasi debug dengan aset tertanam | `npm run tauri build -- --debug --no-bundle` | `src-tauri/target/debug/t210-link.exe` |
 
-Git mengabaikan hasil build frontend di `dist/`, hasil build Rust dan installer di `src-tauri/target/`, serta skema Tauri yang dihasilkan di `src-tauri/gen/`. Gunakan `captures/` bila perlu menyimpan rekaman USB mentah secara lokal. Salinan berkas posisi jendela di akar proyek juga diabaikan. [Aturan Git](.gitignore).
+## Struktur proyek
 
-## Arsitektur
-
-Backend Rust mengelola port COM, pembacaan serial, parsing frame, dan status koneksi. Frontend Svelte dan TypeScript mengelola grafik, riwayat, dan interaksi. Frontend memanggil perintah Tauri untuk mengelola koneksi dan menerima telemetri melalui Tauri Channels.
+Rust mengelola pembacaan serial di thread terpisah dan mengirim telemetri melalui Tauri Channels. Svelte dan TypeScript mengelola grafik dan interaksi, serta memanggil perintah Tauri untuk mengatur koneksi dan jendela.
 
 | Lokasi | Isi |
 | --- | --- |
-| [src/](src/) | Tampilan Monitor dan Firmware, grafik responsif, bilah judul, dan sprite ikon SVG. |
-| [src/telemetry.ts](src/telemetry.ts) | Tipe data dan langganan telemetri di frontend. |
-| [Backend Rust](src-tauri/src/) | Simulasi, enumerasi port COM, pembacaan serial di thread terpisah, dan parser frame diagnostik. |
-| [window_placement.rs](src-tauri/src/window_placement.rs) | Penyimpanan posisi jendela dan penyesuaian terhadap perubahan monitor dan DPI. |
-| [Konfigurasi Tauri](src-tauri/tauri.conf.json) · [Capability jendela utama](src-tauri/capabilities/main-window.json) | Pengaturan jendela dan build NSIS serta izin untuk menu dan kontrol jendela. |
-| [AGENTS.md](AGENTS.md) | Panduan arsitektur, kompatibilitas telemetri, dan verifikasi perangkat. |
+| [`src/`](src/) | Tampilan Monitor dan Firmware, grafik, bilah judul, dan ikon. |
+| [`src-tauri/src/`](src-tauri/src/) | Simulasi, koneksi USB, parser frame, dan pengelolaan jendela. |
+| [`src-tauri/tests/fixtures/`](src-tauri/tests/fixtures/) | Contoh keluaran USB untuk tes parser. |
+| [Konfigurasi Tauri](src-tauri/tauri.conf.json) · [Izin jendela utama](src-tauri/capabilities/main-window.json) | Pengaturan jendela, installer NSIS, dan izin kontrol jendela. |
 
-## Pengujian
+## Kontribusi
 
-Jalankan dari direktori proyek melalui PowerShell.
-
-```powershell
-npm run check
-npm run build
-Push-Location src-tauri
-cargo fmt --check
-cargo test --locked
-Pop-Location
-```
-
-### Fixture telemetri
-
-Tes Rust mencakup status simulasi, perbedaan antara daya 0% dan data yang tidak tersedia, frame USB yang terbagi antarbacaan, frame terpotong, `ABORTED`, dan `fresh=0`.
-
-- `main_off_only.host.txt` berasal dari keluaran CDC yang direkam saat menjalankan `test/app_measurements_test.cpp` di host pada firmware T210-High-End commit `f7fbac0`. Tes host memakai ADC dan USB mock untuk menjalankan formatter firmware. [Lihat fixture](src-tauri/tests/fixtures/main_off_only.host.txt).
-- `legacy_usb_com4.txt` berisi cuplikan dari port COM4 fisik untuk menguji bahwa parser mengabaikan CSV lama. [Lihat fixture](src-tauri/tests/fixtures/legacy_usb_com4.txt).
-
-Tes Rust juga mencakup label port COM dan pemulihan posisi jendela saat monitor dilepas, DPI berubah, atau area kerja mengecil.
-
-<details>
-<summary>Catatan verifikasi bilah judul · Task 03A</summary>
-
-Pengujian desktop 1 Desember 2026 dilakukan di Windows 10 Pro 22H2, build 19045.6456.
-
-| Uji | Hasil |
-| --- | --- |
-| Seret bilah judul | Uji awal melalui mekanisme seret Tauri belum memindahkan jendela. Area seret kemudian memakai penanganan native WebView2. Uji ulang tertunda karena sesi kontrol desktop dihentikan. [Dokumentasi area seret WebView2](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2settings.isnonclientregionsupportenabled?view=webview2-dotnet-1.0.4129.50) |
-| Klik ganda area seret | Lulus. Jendela beralih antara ukuran maksimal dan ukuran sebelumnya. |
-| Resize dari tepi | Lulus di tepi kiri. Lebar berubah dari 1122 ke 652 piksel dan menu beralih ke **⋯**. |
-| Navigasi keyboard dan **Esc** | Lulus. **Tab** memfokuskan pemicu, panah membuka submenu, dan **Esc** kembali ke menu induk lalu menutup menu dengan fokus pada pemicu. |
-| **Win** + tombol panah | Lulus pada uji manual pengguna. **Win** + **Kiri/Kanan/Atas/Bawah** bekerja. |
-| Snap Layouts saat kursor berada di atas tombol Maksimalkan | Belum terverifikasi. Host memakai Windows 10 dan flyout ini tersedia di Windows 11. Uji pada Windows 11 dengan fitur Snap windows aktif. Tombol HTML pada build ini belum memiliki hit test Win32 `HTMAXBUTTON`. [Panduan Snap Layouts](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-snap-layout-menu) |
-
-</details>
+- [Panduan kontribusi](CONTRIBUTING.md) menjelaskan cara melaporkan masalah dan mengajukan pull request.
+- [Pengujian](docs/pengujian.md) memuat perintah pemeriksaan, asal fixture telemetri, dan catatan verifikasi Windows.
+- [Panduan arsitektur](AGENTS.md) memuat batas tanggung jawab backend dan frontend, kontrak telemetri, dan verifikasi perangkat.
