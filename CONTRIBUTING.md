@@ -1,19 +1,23 @@
 # Panduan kontribusi T210 Link
 
-Siapkan proyek dengan mengikuti [panduan mulai cepat](README.md#mulai-cepat).
+[← Kembali ke README](README.md) · [Panduan pengujian](docs/pengujian.md) · [Referensi telemetri USB](docs/telemetri-usb.md)
 
 ## Laporkan masalah
 
-Sertakan langkah untuk mengulang masalah, hasil yang muncul, hasil yang diharapkan, serta versi aplikasi dan Windows. Untuk masalah **Live USB**, cantumkan build firmware, port COM, dan pesan yang muncul di **Diagnostics**.
+Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Jika belum ada, buka issue dan pilih formulir **Laporan masalah**.
+
+- Tulis langkah untuk mengulang masalah, hasil yang muncul, dan hasil yang diharapkan.
+- Cantumkan versi T210 Link dan Windows. Versi aplikasi tersedia di **Bantuan → Tentang** atau **Help → About**.
+- Untuk **Live USB**, sertakan build firmware, nomor port COM, dan pesan **Diagnostics** yang relevan. Lampirkan tangkapan layar jika membantu menjelaskan masalah.
 
 ## Ajukan pull request
 
-1. Buat branch dari `main` untuk perubahan Anda.
-2. Jalankan pemeriksaan yang sesuai dengan perubahan. [Panduan pengujian](docs/pengujian.md).
-3. Buka pull request ke `main`. Jelaskan perubahan, hasil uji, dan perilaku perangkat fisik yang masih perlu diverifikasi. Sertakan tangkapan layar jika membantu menjelaskan perubahan tampilan.
-
-Pembagian tugas antara Rust dan Svelte serta aturan telemetri ada di [AGENTS.md](AGENTS.md).
+1. Ikuti [panduan mulai cepat](README.md#mulai-cepat). Buat branch dari `main` untuk perubahan Anda.
+2. Jalankan pemeriksaan yang sesuai dengan perubahan. [Panduan pengujian](docs/pengujian.md#pemeriksaan-otomatis).
+3. Buka pull request ke `main`. Isi [templat pull request](.github/pull_request_template.md) dengan ringkasan, hasil pemeriksaan, dan pengujian perangkat fisik yang masih diperlukan. Jika perubahan menyelesaikan issue, tautkan dengan `Closes #123`.
 
 ## Simpan berkas pengujian
 
-Simpan rekaman USB mentah untuk pekerjaan lokal di `captures/`. Contoh yang dipakai oleh tes parser tersedia di [fixture telemetri](src-tauri/tests/fixtures/). Git juga mengabaikan hasil kompilasi, installer, skema Tauri yang dihasilkan, serta salinan posisi jendela yang disimpan di akar proyek. [Aturan `.gitignore`](.gitignore).
+Simpan rekaman USB mentah di `captures/` untuk pekerjaan lokal. Letakkan cuplikan yang dipakai dalam tes di `src-tauri/tests/fixtures/` dan catat asal serta cakupannya. [Daftar fixture](docs/pengujian.md#fixture-telemetri) · [Aturan `.gitignore`](.gitignore).
+
+Pembagian tanggung jawab Rust dan Svelte serta aturan telemetri tercantum di [AGENTS.md](AGENTS.md).

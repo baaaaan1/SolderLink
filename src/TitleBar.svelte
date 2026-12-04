@@ -2,45 +2,54 @@
   import { onMount, tick } from 'svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
+  import { languages, type Locale, type Messages } from './i18n';
   import { formatUsbPort, type TelemetrySource, type UsbPort } from './telemetry';
 
   type Theme = 'system' | 'light' | 'dark';
   type View = 'monitor' | 'firmware';
   type RootMenu = 'connection' | 'view' | 'help' | 'overflow';
-  type Menu = RootMenu | 'ports' | 'window-size';
+  type Menu = RootMenu | 'ports' | 'window-size' | 'language';
   type MenuItem = {
     id: string;
     label: string;
+    lang?: Locale;
     icon?: IconName;
     detail?: string;
     disabled?: boolean;
     checked?: boolean;
+    checkbox?: boolean;
     submenu?: Menu;
-    keepOpen?: boolean;
     action?: () => void;
   };
 
   interface Props {
+    locale: Locale;
+    messages: Messages;
     ports: UsbPort[];
     selectedPort: string;
     selectedPortLabel: string;
     source: TelemetrySource;
     refreshing: boolean;
     usbConnected: boolean;
+    usbStale: boolean;
     usbBusy: boolean;
+    usbAutoReconnect: boolean;
     view: View;
     theme: Theme;
     version: string;
     nativeWindow: boolean;
     maximized: boolean;
-    windowSizes: readonly { label: string; width: number; height: number }[];
+    windowSizes: readonly { id: keyof Messages['titleBar']['windowSizes']; width: number; height: number }[];
     onSelectPort: (port: string) => void;
     onRefresh: () => void;
     onConnect: () => void;
     onDisconnect: () => void;
+    onToggleAutoReconnect: (enabled: boolean) => void;
     onSource: (source: TelemetrySource) => void;
     onViewChange: (view: View) => void;
     onTheme: (theme: Theme) => void;
+    onLanguage: (locale: Locale) => void;
+    onCheckForUpdates: () => void;
     onAbout: () => void;
     onResizeWindow: (width: number, height: number) => void;
     onMinimize: () => void;
@@ -49,22 +58,17 @@
   }
 
   let {
-    ports, selectedPort, selectedPortLabel, source, refreshing, usbConnected, usbBusy, view, theme, version,
-    nativeWindow, maximized, windowSizes, onSelectPort, onRefresh, onConnect, onDisconnect, onSource,
-    onViewChange, onTheme, onAbout, onResizeWindow, onMinimize, onToggleMaximize, onClose,
+    locale, messages,
+    ports, selectedPort, selectedPortLabel, source, refreshing, usbConnected, usbStale, usbBusy, usbAutoReconnect,
+    view, theme, version, nativeWindow, maximized, windowSizes, onSelectPort, onRefresh, onConnect, onDisconnect,
+    onToggleAutoReconnect, onSource,
+    onViewChange, onTheme, onLanguage, onCheckForUpdates, onAbout, onResizeWindow, onMinimize, onToggleMaximize, onClose,
   }: Props = $props();
 
   const mainMenus = ['connection', 'view', 'help'] as const;
   const compactMenus = ['overflow'] as const;
-  const menuNames: Record<Menu, string> = {
-    connection: 'Connection',
-    view: 'View',
-    help: 'Help',
-    overflow: 'Application Menu',
-    ports: 'COM Ports',
-    'window-size': 'Window Size',
-  };
-  const themes: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+  const labels = $derived(messages.titleBar);
+  const menuNames = $derived(labels.menus);
 
   let compact = $state(false);
   let menuPath = $state<Menu[]>([]);
@@ -76,7 +80,7 @@
   const currentMenu = $derived(menuPath.at(-1));
   const parentMenu = $derived(menuPath.at(-2));
   const portControlsDisabled = $derived(usbConnected || usbBusy || refreshing);
-  const maximizeLabel = $derived(maximized ? 'Restore Window' : 'Maximize Window');
+  const maximizeLabel = $derived(maximized ? labels.restore : labels.maximize);
 
   const groups = $derived.by((): MenuItem[][] => {
     switch (currentMenu) {
@@ -88,18 +92,37 @@
             { id: 'ports', label: menuNames.ports, detail: selectedPortLabel, submenu: 'ports', disabled: portControlsDisabled },
             {
               id: 'refresh',
-              label: refreshing ? 'Loading Ports…' : 'Refresh',
+              label: refreshing ? labels.loadingPorts : labels.refresh,
               icon: 'refresh-cw',
-              disabled: portControlsDisabled,
-              keepOpen: true,
+              disabled: usbBusy || refreshing || (usbConnected && (usbAutoReconnect || !usbStale)),
               action: onRefresh,
             },
-            { id: 'connect', label: 'Connect', icon: 'plug', disabled: source !== 'usb' || !selectedPort || portControlsDisabled, action: onConnect },
-            { id: 'disconnect', label: 'Disconnect', icon: 'unplug', disabled: !usbConnected || usbBusy, action: onDisconnect },
+            {
+              id: 'connect',
+              label: labels.connect,
+              icon: 'plug',
+              disabled: source !== 'usb' || !selectedPort || portControlsDisabled,
+              action: onConnect,
+            },
+            {
+              id: 'disconnect',
+              label: labels.disconnect,
+              icon: 'unplug',
+              disabled: !usbConnected || usbBusy,
+              action: onDisconnect,
+            },
+            {
+              id: 'auto-reconnect',
+              label: labels.autoReconnect,
+              checked: usbAutoReconnect,
+              checkbox: true,
+              disabled: usbBusy,
+              action: () => onToggleAutoReconnect(!usbAutoReconnect),
+            },
           ],
           [
-            { id: 'usb', label: 'Live USB', checked: source === 'usb', disabled: usbBusy, action: () => onSource('usb') },
-            { id: 'mock', label: 'Mock', checked: source === 'mock', disabled: usbBusy, action: () => onSource('mock') },
+            { id: 'usb', label: messages.sources.usb, checked: source === 'usb', disabled: usbBusy, action: () => onSource('usb') },
+            { id: 'mock', label: messages.sources.mock, checked: source === 'mock', disabled: usbBusy, action: () => onSource('mock') },
           ],
         ];
       case 'ports':
@@ -111,23 +134,54 @@
             disabled: portControlsDisabled,
             action: () => onSelectPort(port.portName),
           }))
-          : [{ id: 'no-ports', label: 'No COM Ports', disabled: true }]];
+          : [{ id: 'no-ports', label: labels.noPorts, disabled: true }]];
       case 'view':
         return [
-          (Object.keys(themes) as Theme[]).map((choice) => ({
-            id: choice, label: themes[choice], checked: theme === choice, action: () => onTheme(choice),
+          (Object.keys(labels.themes) as Theme[]).map((choice) => ({
+            id: choice, label: labels.themes[choice], checked: theme === choice, action: () => onTheme(choice),
           })),
-          [{ id: 'window-size', label: menuNames['window-size'], submenu: 'window-size', disabled: !nativeWindow }],
+          [
+            { id: 'window-size', label: menuNames['window-size'], submenu: 'window-size', disabled: !nativeWindow },
+            { id: 'language', label: menuNames.language, submenu: 'language' },
+          ],
         ];
+      case 'language':
+        return [(Object.keys(languages) as Locale[]).map((choice) => ({
+          id: choice,
+          label: languages[choice],
+          lang: choice,
+          checked: locale === choice,
+          action: () => onLanguage(choice),
+        }))];
       case 'window-size':
-        return [windowSizes.map(({ label, width, height }) => ({
-          id: label,
-          label,
+        return [windowSizes.map(({ id, width, height }) => ({
+          id,
+          label: labels.windowSizes[id],
           detail: `${width} × ${height}`,
           action: () => onResizeWindow(width, height),
         }))];
       case 'help':
-        return [[{ id: 'about', label: 'About', icon: 'info', detail: version ? `v${version}` : undefined, action: onAbout }]];
+        return [[
+          {
+            id: 'check-for-updates',
+            label: labels.checkForUpdates,
+            icon: 'refresh-cw',
+            action: () => {
+              closeMenu(true);
+              onCheckForUpdates();
+            },
+          },
+          {
+            id: 'about',
+            label: labels.about,
+            icon: 'info',
+            detail: version ? `v${version}` : undefined,
+            action: () => {
+              closeMenu(true);
+              onAbout();
+            },
+          },
+        ]];
       default:
         return [];
     }
@@ -170,7 +224,6 @@
       menuPath = [...menuPath, item.submenu];
       void tick().then(() => focusMenuItem());
     } else {
-      if (!item.keepOpen) closeMenu(true);
       item.action?.();
     }
   }
@@ -247,9 +300,17 @@
       if (compact === breakpoint.matches) return;
       const restoreFocus = menuArea.contains(document.activeElement);
       compact = breakpoint.matches;
-      activeTrigger = compact ? 'overflow' : 'connection';
-      closeMenu();
-      if (restoreFocus) void tick().then(() => focusTrigger(activeTrigger));
+      if (menuPath.length) {
+        menuPath = compact ? ['overflow', ...menuPath] : menuPath.slice(1);
+      }
+      activeTrigger = compact ? 'overflow' : mainMenus.find((menu) => menu === menuPath[0]) ?? 'connection';
+      if (restoreFocus) {
+        void tick().then(() => {
+          if (menuArea.contains(document.activeElement)) return;
+          if (currentMenu) focusMenuItem();
+          else focusTrigger(activeTrigger);
+        });
+      }
     }
     updateLayout();
     breakpoint.addEventListener('change', updateLayout);
@@ -262,7 +323,7 @@
 <header class="title-bar">
   <span class="app-name" data-tauri-drag-region>T210 Link</span>
   <div class="menu-area" bind:this={menuArea}>
-    <div class="menu-bar" role="menubar" aria-label="Application Menu">
+    <div class="menu-bar" role="menubar" aria-label={menuNames.overflow}>
       {#each rootMenus as menu (menu)}
         <button
           id={`title-menu-${menu}`}
@@ -300,7 +361,7 @@
         >
           {#if parentMenu}
             <button class="back" type="button" role="menuitem" tabindex="-1" onclick={goBack}>
-              <Icon name="chevron-left" /> Back
+              <Icon name="chevron-left" /> {labels.back}
             </button>
           {/if}
           {#each groups as group, index (index)}
@@ -309,7 +370,7 @@
               {#each group as item (item.id)}
                 <button
                   type="button"
-                  role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                  role={item.checkbox ? 'menuitemcheckbox' : item.checked === undefined ? 'menuitem' : 'menuitemradio'}
                   data-menu-item={item.id}
                   aria-checked={item.checked}
                   aria-disabled={item.disabled || undefined}
@@ -325,7 +386,7 @@
                       <Icon name={item.icon} />
                     {/if}
                   </span>
-                  <span>{item.label}</span>
+                  <span lang={item.lang}>{item.label}</span>
                   {#if item.detail}<span class="detail">{item.detail}</span>{/if}
                   {#if item.submenu}
                     <span class="chevron"><Icon name="chevron-right" size={14} /></span>
@@ -339,25 +400,25 @@
     {/if}
   </div>
 
-  <div class="view-switch" role="group" aria-label="Workspace View">
+  <div class="view-switch" role="group" aria-label={labels.workspaceView}>
     <button type="button" aria-pressed={view === 'monitor'} onclick={() => onViewChange('monitor')}>
-      <Icon name="activity" /> Monitor
+      <Icon name="activity" /> {messages.views.monitor}
     </button>
     <button type="button" aria-pressed={view === 'firmware'} onclick={() => onViewChange('firmware')}>
-      <Icon name="microchip" /> Firmware
+      <Icon name="microchip" /> {messages.views.firmware}
     </button>
   </div>
 
   <div class="drag-area" data-tauri-drag-region></div>
 
-  <div class="window-controls" role="group" aria-label="Window Controls">
-    <button type="button" aria-label="Minimize Window" title="Minimize Window" disabled={!nativeWindow} onclick={onMinimize}>
+  <div class="window-controls" role="group" aria-label={labels.windowControls}>
+    <button type="button" aria-label={labels.minimize} title={labels.minimize} disabled={!nativeWindow} onclick={onMinimize}>
       <Icon name="minus" size={14} />
     </button>
     <button id="window-maximize" type="button" aria-label={maximizeLabel} title={maximizeLabel} disabled={!nativeWindow} onclick={onToggleMaximize}>
       <Icon name={maximized ? 'copy' : 'square'} size={14} />
     </button>
-    <button class="close" type="button" aria-label="Close Window" title="Close Window" disabled={!nativeWindow} onclick={onClose}>
+    <button class="close" type="button" aria-label={labels.close} title={labels.close} disabled={!nativeWindow} onclick={onClose}>
       <Icon name="x" size={14} />
     </button>
   </div>
@@ -387,13 +448,16 @@
   }
 
   .menu-area {
+    --view-menu-width: 56px;
     --menu-connection: 0px;
     --menu-view: 96px;
-    --menu-help: 152px;
+    --menu-help: calc(var(--menu-view) + var(--view-menu-width));
     position: relative;
     display: flex;
     flex-shrink: 0;
   }
+
+  :global(html[lang='id']) .menu-area { --view-menu-width: 72px; }
 
   .menu-bar, .view-switch, .window-controls { display: flex; }
   .window-controls { flex-shrink: 0; }
@@ -426,6 +490,7 @@
   }
 
   #title-menu-connection { width: 96px; }
+  #title-menu-view { width: var(--view-menu-width); }
 
   .menu-bar button.overflow {
     display: grid;

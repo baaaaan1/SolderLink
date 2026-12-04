@@ -1,20 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { Messages } from './i18n';
   import { hasReading, HISTORY_MS, HISTORY_SECONDS, type PlotSample, type TelemetrySource } from './telemetry';
 
-  let { samples, endMs, source, theme }: {
+  let { samples, endMs, source, theme, messages }: {
     samples: PlotSample[];
     endMs: number;
     source: TelemetrySource;
     theme: string;
+    messages: Messages['monitor'];
   } = $props();
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
   let height = $state(0);
   let pixelRatio = $state(window.devicePixelRatio);
-  const adcOnly = $derived(source === 'usb' && !samples.some((sample) =>
-    hasReading(sample.tipTemperatureC) || hasReading(sample.setpointC) || hasReading(sample.heaterDutyPercent)
-  ));
 
   onMount(() => {
     function watchResolution() {
@@ -35,7 +34,7 @@
   $effect(() => {
     // Repaint in the new palette even while the telemetry is paused.
     void theme;
-    if (canvas && width > 0 && height > 0) draw(canvas, width, height, pixelRatio, samples, endMs, adcOnly);
+    if (canvas && width > 0 && height > 0) draw(canvas, width, height, pixelRatio, samples, endMs, source, messages.now);
   });
 
   function draw(
@@ -45,7 +44,8 @@
     scale: number,
     samples: PlotSample[],
     endMs: number,
-    adcOnly: boolean,
+    source: TelemetrySource,
+    nowLabel: string,
   ) {
     const context = element.getContext('2d');
     if (!context) return;
@@ -64,23 +64,24 @@
     const startMs = endMs - HISTORY_MS;
     const compact = height < 155;
     const tickSize = compact ? 10 : Number.parseFloat(styles.fontSize);
-    const titleFont = `${tickSize + 1}px ${token('--font-body')}`;
     const extraSpacing = Math.max(0, Math.round(tickSize - 11));
     const axisLabelGap = 8;
 
     ctx.font = `${tickSize}px ${token('--font-measured')}`;
     const axisInset = (label: string) => Math.max(38, Math.ceil(ctx.measureText(label).width) + axisLabelGap + 4);
-    const left = axisInset(adcOnly ? '4095' : '400');
-    const right = width - (adcOnly ? 8 : axisInset('100'));
+    const maxTemperature = source === 'usb' ? 500 : 400;
+    const temperatureAxisLabel = `${maxTemperature}°C`;
+    const powerAxisLabel = '100%';
+    const left = axisInset(temperatureAxisLabel);
+    const right = width - axisInset(powerAxisLabel);
     const plotWidth = right - left;
-    const titleBaseline = compact ? 7 : 10 + extraSpacing;
     const timeBaseline = height - (compact ? 7 : 8 + extraSpacing);
     const bottom = height - (compact ? 19 : 32 + extraSpacing * 2);
-    const top = compact ? 19 : 27 + extraSpacing * 2;
+    const top = Math.ceil(tickSize / 2) + 3;
     const minTickSpacing = 96;
     const tickInterval = [10, 15, 20].find((seconds) =>
       (plotWidth * seconds) / HISTORY_SECONDS >= minTickSpacing
-    ) ?? 30;
+    ) ?? (plotWidth < 240 ? 60 : 30);
     const xFor = (timestampMs: number) => left + (timestampMs - startMs) / HISTORY_MS * plotWidth;
 
     ctx.textBaseline = 'middle';
@@ -99,11 +100,11 @@
       const x = Math.round(xFor(startMs + seconds * 1_000));
       gridLine(x, top, x, bottom);
       ctx.textAlign = seconds === 0 ? 'left' : seconds === HISTORY_SECONDS ? 'right' : 'center';
-      ctx.fillText(seconds === HISTORY_SECONDS ? 'Now' : `−${HISTORY_SECONDS - seconds} s`, x, timeBaseline);
+      ctx.fillText(seconds === HISTORY_SECONDS ? nowLabel : `−${HISTORY_SECONDS - seconds} s`, x, timeBaseline);
     }
 
     function trace(
-      key: 'tipTemperatureC' | 'setpointC' | 'heaterDutyPercent' | 'pa0Mean',
+      key: 'tipTemperatureC' | 'setpointC' | 'heaterDutyPercent',
       color: string,
       yFor: (value: number) => number,
       lineWidth: number,
@@ -132,7 +133,7 @@
         const x = xFor(sample.timestampMs);
         const y = yFor(value);
         if (previousY !== undefined && !sample.gapBefore) {
-          if (key === 'heaterDutyPercent') ctx.lineTo(x, previousY);
+          if (key !== 'tipTemperatureC') ctx.lineTo(x, previousY);
           ctx.lineTo(x, y);
         } else {
           ctx.moveTo(x, y);
@@ -146,22 +147,7 @@
     }
 
     const yScale = (maximum: number) => (value: number) => bottom - value / maximum * (bottom - top);
-    if (adcOnly) {
-      const adcY = yScale(4095);
-      for (const count of [0, 1024, 2048, 3072, 4095]) {
-        const y = Math.round(adcY(count));
-        gridLine(left, y, right, y);
-        ctx.textAlign = 'right';
-        ctx.fillText(String(count), left - axisLabelGap, y);
-      }
-      ctx.textAlign = 'left';
-      ctx.font = titleFont;
-      ctx.fillText('Tip ADC (ADC counts)', left, titleBaseline);
-      trace('pa0Mean', token('--chart-primary'), adcY, 2.5);
-      return;
-    }
-
-    const temperatureY = yScale(400);
+    const temperatureY = yScale(maxTemperature);
     const dutyY = yScale(100);
     const dutyColor = token('--chart-heater-duty');
     for (const duty of [0, 25, 50, 75, 100]) {
@@ -169,30 +155,57 @@
       gridLine(left, y, right, y);
       ctx.textAlign = 'right';
       ctx.fillStyle = mutedColor;
-      ctx.fillText(String(duty * 4), left - axisLabelGap, y);
+      ctx.fillText(duty === 100 ? temperatureAxisLabel : String(duty / 100 * maxTemperature), left - axisLabelGap, y);
       ctx.textAlign = 'left';
       ctx.fillStyle = dutyColor;
-      ctx.fillText(String(duty), right + axisLabelGap, y);
+      ctx.fillText(duty === 100 ? powerAxisLabel : String(duty), right + axisLabelGap, y);
     }
-    ctx.textAlign = 'left';
-    ctx.fillStyle = mutedColor;
-    ctx.font = titleFont;
-    ctx.fillText('Temperature (°C)', left, titleBaseline);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = dutyColor;
-    ctx.fillText('Heater Duty (%)', right, titleBaseline);
-
     trace('heaterDutyPercent', dutyColor, dutyY, 1.25);
-    trace('setpointC', token('--chart-setpoint'), temperatureY, 1.25, [6, 4]);
     trace('tipTemperatureC', token('--chart-primary'), temperatureY, 2.5);
+    trace('setpointC', token('--chart-setpoint'), temperatureY, 1.25, [6, 4]);
   }
 </script>
 
+<ul class="legend" aria-label={messages.legend}>
+  <li><span class="swatch actual" aria-hidden="true"></span>{messages.actual}</li>
+  <li><span class="swatch setpoint" aria-hidden="true"></span>{messages.setpoint}</li>
+  <li><span class="swatch power" aria-hidden="true"></span>{messages.power}</li>
+</ul>
+
 <div
   role="img"
-  aria-label={adcOnly
-    ? `Tip ADC (ADC counts) over the last ${HISTORY_SECONDS} seconds.`
-    : `Tip Temp, Setpoint, and Heater Duty over the last ${HISTORY_SECONDS} seconds.`}
+  aria-label={messages.chartLabel(HISTORY_SECONDS)}
 >
   <canvas aria-hidden="true" bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height}></canvas>
 </div>
+
+<style>
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 3px clamp(4px, calc((100% - 210px) / 2), 38px);
+    color: var(--text-muted);
+    font-size: var(--monitor-label-size, 12px);
+    line-height: 1.25;
+    list-style: none;
+  }
+
+  .legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .swatch { width: 15px; border-top: 2px solid; }
+  .actual { border-color: var(--chart-primary); }
+  .setpoint { border-color: var(--chart-setpoint); border-top-style: dashed; }
+  .power {
+    height: 6px;
+    border: 0;
+    background: var(--chart-heater-duty);
+    clip-path: polygon(0 4px, 40% 4px, 40% 0, 100% 0, 100% 2px, 55% 2px, 55% 100%, 0 100%);
+  }
+
+  @media (max-height: 540px) {
+    .legend { gap: 2px 10px; font-size: 11px; }
+    .legend li { gap: 4px; }
+    .swatch { width: 12px; }
+  }
+</style>

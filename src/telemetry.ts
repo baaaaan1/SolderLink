@@ -24,26 +24,46 @@ export interface UsbPort {
   deviceName: string | null;
 }
 
+export type UsbOperatingMode = 'bootSafe' | 'selfTest' | 'disabled' | 'run' | 'sleep' | 'fault';
+
+export interface UsbUiTelemetry {
+  setpointC: number;
+  actualTempC: number | null;
+  standbyState: boolean | null;
+  standbyTimeSec: number;
+  standbyTempC: number;
+  buzzerState: boolean;
+  powerMode: boolean;
+  tipCondition: number | null;
+  memory: [number, number, number, number, number];
+  condition: number;
+  stateText: string;
+  dutyPercent: number | null;
+}
+
 export interface UsbTelemetryEvent {
   timestampMs: number;
-  state: 'waiting' | 'live' | 'stale' | 'disconnected';
+  state: 'waiting' | 'live' | 'stale' | 'reconnecting' | 'disconnected';
+  mode: UsbOperatingMode | null;
+  tipTemperatureC: number | null;
+  heaterDutyPercent: number | null;
   pa0Mean: number | null;
   supplyEstimateVolts: number | null;
   ntcEstimateC: number | null;
+  ui: UsbUiTelemetry | null;
   error: string | null;
 }
 
 export type PlotSample = Omit<TelemetrySample, 'state'> & {
   state: DeviceState | null;
   gapBefore: boolean;
-  pa0Mean?: number | null;
   supplyEstimateVolts?: number | null;
-  ntcEstimateC?: number | null;
 };
 
 export interface UsbTelemetrySubscription {
   opened: Promise<void>;
   disconnect: () => Promise<void>;
+  setAutoReconnect: (enabled: boolean) => Promise<void>;
 }
 
 export function hasReading(value: number | null): value is number {
@@ -87,11 +107,12 @@ export function formatUsbPort(port: UsbPort): string {
 
 export function connectUsbTelemetry(
   portName: string,
+  autoReconnect: boolean,
   onSample: (event: UsbTelemetryEvent) => void,
 ): UsbTelemetrySubscription {
   const subscriptionId = crypto.randomUUID();
   const onEvent = new Channel<UsbTelemetryEvent>(onSample);
-  const opened = invoke<void>('connect_usb_telemetry', { subscriptionId, portName, onEvent });
+  const opened = invoke<void>('connect_usb_telemetry', { subscriptionId, portName, autoReconnect, onEvent });
 
   return {
     opened,
@@ -99,6 +120,10 @@ export function connectUsbTelemetry(
       // Preserve command order if the view is destroyed while native open is pending.
       await opened.catch(() => undefined);
       await invoke<void>('disconnect_usb_telemetry', { subscriptionId });
+    },
+    async setAutoReconnect(enabled) {
+      await opened;
+      await invoke<void>('set_usb_auto_reconnect', { subscriptionId, enabled });
     },
   };
 }

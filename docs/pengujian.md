@@ -1,6 +1,6 @@
 # Pengujian T210 Link
 
-[← Kembali ke README](../README.md) · [Panduan kontribusi](../CONTRIBUTING.md)
+[← Kembali ke README](../README.md) · [Panduan kontribusi](../CONTRIBUTING.md) · [Telemetri USB](telemetri-usb.md) · [Rilis Windows](rilis-windows.md)
 
 ## Pemeriksaan otomatis
 
@@ -13,14 +13,25 @@ Jalankan dari direktori proyek melalui PowerShell setelah memasang dependensi.
 | Format Rust | `src-tauri/` | `cargo fmt --check` |
 | Tes Rust | `src-tauri/` | `cargo test --locked` |
 
-Tes Rust mencakup status **Mock**, nilai 0% dan data yang tidak tersedia, pemrosesan frame USB, label port COM, dan penyesuaian ukuran serta posisi jendela terhadap monitor dan DPI.
+Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pemasangan frame, logika sambung ulang, label port COM, pemulihan ukuran dan posisi jendela, serta validasi versi dalam paket pembaruan bertanda tangan.
 
 ## Fixture telemetri
 
 | Fixture | Asal dan cakupan |
 | --- | --- |
 | [`main_off_only.host.txt`](../src-tauri/tests/fixtures/main_off_only.host.txt) | Keluaran CDC dari tes host `test/app_measurements_test.cpp` pada firmware T210-High-End commit `f7fbac0`, memakai ADC dan USB mock. Tes parser mencakup frame yang terbagi antarbacaan, terpotong, bertanda `ABORTED`, atau memiliki `fresh=0`. |
+| [`t210_ui.com4.txt`](../src-tauri/tests/fixtures/t210_ui.com4.txt) | Tangkapan COM4 dengan pasangan frame format lengkap, termasuk kolom ADC dan `tip_condition`. |
+| [`t210_ui.compact.com4.txt`](../src-tauri/tests/fixtures/t210_ui.compact.com4.txt) | Tangkapan COM4 dengan pasangan frame format ringkas. |
 | [`legacy_usb_com4.txt`](../src-tauri/tests/fixtures/legacy_usb_com4.txt) | Cuplikan dari port COM4 fisik untuk menguji bahwa parser mengabaikan CSV T210 Connect lama. |
+
+## Uji Live USB di Windows
+
+1. Aktifkan **USB Monitoring** pada stasiun, sambungkan kabel, lalu pilih port dan sambungkan dari menu **Koneksi**.
+2. Periksa indikator **Terhubung** dan pembacaan **Diagnostics**. Jika pembacaan belum tersedia, pastikan nilainya tampil sebagai `—`.
+3. Cabut dan pasang kembali kabel dengan **Sambung Ulang Otomatis** nonaktif. Pilih **Segarkan**, pastikan nomor COM, lalu pilih **Sambungkan**.
+4. Ulangi dengan **Sambung Ulang Otomatis** aktif. Jika nomor COM tetap sama, periksa apakah aplikasi tersambung kembali. Jika nomor COM berubah, pilih **Putuskan Koneksi**, segarkan daftar, lalu sambungkan ke port yang baru.
+
+Catat versi aplikasi, Windows, build firmware, dan nomor COM saat melaporkan hasil.
 
 ## Catatan verifikasi bilah judul
 

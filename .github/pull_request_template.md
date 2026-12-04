@@ -1,11 +1,11 @@
 ## Ringkasan
 
-<!-- Jelaskan perubahan dan alasannya. Tautkan issue terkait jika ada. -->
+<!-- Jelaskan perubahan dan alasannya. Gunakan Closes #123 jika PR ini menyelesaikan issue. -->
 
 ## Verifikasi
 
-<!-- Tulis pemeriksaan yang dijalankan dan hasilnya. Untuk perubahan perangkat, sebutkan pengujian fisik yang masih perlu dilakukan. -->
+<!-- Cantumkan perintah pemeriksaan dan hasilnya. Catat pengujian perangkat fisik yang masih diperlukan jika relevan. -->
 
 ## Tangkapan layar
 
-<!-- Jika tampilan berubah, lampirkan tangkapan layar yang membantu review. -->
+<!-- Lampirkan tangkapan layar jika tampilan berubah. Hapus bagian ini jika tidak relevan. -->

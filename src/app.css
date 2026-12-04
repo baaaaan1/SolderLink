@@ -19,6 +19,12 @@
   --focus-ring: var(--accent-primary);
   --status-connected: #74dbad;
   --status-fault: #ff939d;
+  --condition-sleep: #8fc3ff;
+  --condition-standby: #f5d75b;
+  --condition-locked: #ff8592;
+  --condition-heatup: #ff9e55;
+  --condition-cooling: #a5eef5;
+  --condition-stable: #72dda6;
   --chart-grid: #29394f;
   --chart-primary: #60a5fa;
   --chart-setpoint: #a6b4c7;
@@ -51,6 +57,12 @@
   --accent-primary: #174c9f;
   --status-connected: #146447;
   --status-fault: #a72135;
+  --condition-sleep: #3378be;
+  --condition-standby: #8a6900;
+  --condition-locked: #ae2d42;
+  --condition-heatup: #b34e0c;
+  --condition-cooling: #197888;
+  --condition-stable: #16704b;
   --chart-grid: #d7e0ed;
   --chart-primary: #1559b7;
   --chart-setpoint: #586981;
@@ -96,6 +108,8 @@ button { font: inherit; cursor: pointer; }
   min-height: 100dvh;
 }
 
+#app:has(> .monitor-workspace) { height: 100dvh; }
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -115,11 +129,14 @@ button { font: inherit; cursor: pointer; }
 
 .monitor-workspace {
   --gutter: clamp(16px, 1.5vw, 24px);
+  --monitor-inset: 20px;
+  --monitor-spacing: 16px;
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
   flex-direction: column;
   width: 100%;
-  padding-block: 16px;
+  min-height: 0;
+  padding-block: var(--monitor-spacing);
 }
 
 .workspace-error {
@@ -130,8 +147,9 @@ button { font: inherit; cursor: pointer; }
 
 .instrument {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
   flex-direction: column;
+  min-height: 0;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-panel);
   background: var(--surface-panel);
@@ -140,27 +158,39 @@ button { font: inherit; cursor: pointer; }
 
 .connection-meta {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  padding: 8px 20px;
+  gap: 8px;
+  padding: 8px var(--monitor-inset);
   border-bottom: 1px solid var(--border-divider);
   color: var(--text-muted);
   font-size: 13px;
 }
 
-.source-label { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
-.connection { min-width: 0; overflow-wrap: anywhere; }
-.connection:is([data-state='connected'], [data-state='live']) { color: var(--status-connected); }
-.connection[data-state='stale'] { color: var(--accent-primary); }
-.connection:is([data-state='disconnected'], [data-state='error']) { color: var(--status-fault); }
-
-.pause-button {
+.source-label {
   display: inline-flex;
   flex: none;
   align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.source-label svg { color: var(--accent-primary); }
+.connection { min-width: 0; overflow-wrap: anywhere; }
+.connection:is([data-state='connected'], [data-state='live']) { color: var(--status-connected); }
+.connection:is([data-state='stale'], [data-state='reconnecting']) { color: var(--accent-primary); }
+.connection:is([data-state='disconnected'], [data-state='error']) { color: var(--status-fault); }
+
+.diagnostics-toggle, .pause-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   gap: 4px;
-  margin-inline-start: auto;
-  padding: 0 6px;
+  min-height: 28px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-control);
   box-shadow: inset 0 0 0 1px var(--border-default);
@@ -170,17 +200,28 @@ button { font: inherit; cursor: pointer; }
   white-space: nowrap;
 }
 
-.pause-button:hover:not(:disabled) { background: var(--surface-hover); }
-.pause-button[data-paused='true'] {
+.diagnostics-toggle { position: relative; margin-inline-start: auto; }
+.diagnostics-toggle > svg { color: var(--accent-primary); }
+.diagnostics-toggle:hover, .pause-button:hover:not(:disabled) { background: var(--surface-hover); }
+.diagnostics-toggle[aria-expanded='true'], .pause-button[data-paused='true'] {
   box-shadow: inset 0 0 0 1px var(--accent-primary);
   background: var(--surface-selected);
   color: var(--accent-primary);
 }
 .pause-button:disabled { opacity: 0.55; cursor: default; }
+.diagnostics-indicator {
+  position: absolute;
+  inset: 2px 2px auto auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-fault);
+}
 
 .readings {
   --reading-size: 29px;
   display: grid;
+  grid-area: readings;
   grid-template-rows: auto auto;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -192,11 +233,21 @@ button { font: inherit; cursor: pointer; }
   grid-row: span 2;
   grid-template-rows: subgrid;
   min-width: 0;
-  padding: 16px 20px;
+  padding: 16px var(--monitor-inset);
 }
 .reading + .reading { border-left: 1px solid var(--border-divider); }
 
-.reading dt { color: var(--text-muted); font-size: 13px; }
+.reading dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.tip-reading dt svg { color: var(--chart-primary); }
+.reading[data-series='heater'] dt svg { color: var(--chart-heater-duty); }
+.mode-reading.fault dt svg { color: var(--status-fault); }
 
 .reading dd {
   align-self: baseline;
@@ -215,51 +266,34 @@ button { font: inherit; cursor: pointer; }
 .reading-value.unavailable { color: var(--text-muted); }
 .unit { color: var(--text-muted); font-size: 14px; }
 
-.mode-reading dd { font-weight: 600; font-size: 20px; }
+.mode-reading dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 20px;
+}
 .mode-reading.fault dd { color: var(--status-fault); }
+.mode-reading [data-condition='8'] svg { color: var(--condition-sleep); }
+.mode-reading [data-condition='9'] svg { color: var(--condition-standby); }
+.mode-reading [data-condition='10'] svg { color: var(--condition-locked); }
+.mode-reading [data-condition='11'] svg { color: var(--condition-heatup); }
+.mode-reading [data-condition='12'] svg { color: var(--condition-cooling); }
+.mode-reading [data-condition='13'] svg { color: var(--condition-stable); }
 
 .monitor-content {
-  --summary-height: 36px;
   display: grid;
-  flex: 1 0 auto;
+  flex: 1;
+  min-height: 0;
   grid-template:
-    'heading' auto
-    'chart' 1fr
-    'diagnostics' auto / minmax(0, 1fr);
-  gap: 10px 16px;
-  padding: 16px 20px;
+    'readings' auto
+    'chart' minmax(0, 1fr) / minmax(0, 1fr);
 }
 
-.history-heading {
-  display: flex;
-  grid-area: heading;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.history-heading h1 { font-size: 18px; font-weight: 600; line-height: 1.25; }
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  list-style: none;
-}
-
-.legend li { display: flex; align-items: center; gap: 8px; }
-.swatch { width: 15px; border-top: 2px solid; }
-.swatch.tip { border-color: var(--chart-primary); }
-.swatch.setpoint { border-color: var(--chart-setpoint); border-top-style: dashed; }
-.swatch.heater {
-  height: 5px;
-  border: 0;
-  background: var(--chart-heater-duty);
-  clip-path: polygon(0 70%, 48% 70%, 48% 0, 100% 0, 100% 30%, 55% 30%, 55% 100%, 0 100%);
+.monitor-content:has(> .diagnostics:not([hidden])) {
+  grid-template:
+    'readings diagnostics' auto
+    'chart diagnostics' minmax(0, 1fr) / minmax(0, 1fr) clamp(156px, 34vw, 240px);
 }
 
 .chart {
@@ -267,6 +301,8 @@ button { font: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   grid-area: chart;
+  min-height: 0;
+  margin: var(--monitor-spacing) var(--monitor-inset);
   background: var(--surface-chart);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
@@ -294,7 +330,7 @@ button { font: inherit; cursor: pointer; }
   left: 50%;
   translate: -50% -50%;
   width: max-content;
-  max-width: calc(100% - 70px);
+  max-width: calc(100% - 96px);
   padding: 8px 12px;
   background: var(--surface-chart);
   color: var(--text-muted);
@@ -303,70 +339,95 @@ button { font: inherit; cursor: pointer; }
 }
 
 .diagnostics {
+  --diagnostics-inset: 10px;
+  display: flex;
+  flex-direction: column;
   grid-area: diagnostics;
-  align-self: start;
   min-width: 0;
+  min-height: 0;
+  margin-block: var(--monitor-spacing);
+  margin-inline-end: var(--monitor-inset);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-app);
   font-size: 13px;
 }
 
-.diagnostics summary {
+.diagnostics[hidden] { display: none; }
+
+.diagnostics-heading {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  min-height: var(--summary-height);
-  padding: 0 10px;
-  cursor: pointer;
+  padding: 7px var(--diagnostics-inset);
+  border-bottom: 1px solid var(--border-divider);
+  font-size: inherit;
   font-weight: 600;
 }
 
-.diagnostics summary::-webkit-details-marker { display: none; }
-.diagnostics summary:hover { color: var(--accent-primary); }
-.diagnostics summary:focus-visible { outline-offset: -3px; }
-.diagnostics summary::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  rotate: -45deg;
-}
-.diagnostics[open] summary::before { rotate: 45deg; }
+.diagnostics-heading svg { color: var(--accent-primary); }
 
-.diagnostics-readings { padding: 0 10px; }
+.diagnostics-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: var(--diagnostics-inset);
+}
+
+.diagnostics-body:focus-visible { outline-offset: -3px; }
+
+.diagnostics-group {
+  flex: none;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+}
+
+.diagnostics-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.diagnostics-group-title svg { color: var(--accent-primary); }
+
+.diagnostics-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+
 .diagnostics-readings > div {
   display: grid;
-  gap: 2px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border-divider);
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+
+.diagnostics-readings > :only-child { grid-column: 1 / -1; }
 
 .diagnostics-readings dt, .diagnostics .unit {
   color: var(--text-muted);
   font-size: 12px;
 }
 
-.diagnostics-error { color: var(--status-fault); }
-.diagnostics summary .diagnostics-error { margin-left: auto; font-size: 11px; }
-.diagnostics p.diagnostics-error { padding: 6px 10px 10px; overflow-wrap: anywhere; }
-
-@media (min-width: 1100px) {
-  .monitor-content {
-    --diagnostics-width: clamp(240px, 13.55vw, 260px);
-    grid-template:
-      'heading diagnostics' auto
-      'chart chart' 1fr / minmax(0, 1fr) auto;
-  }
-
-  .monitor-content:has(> .diagnostics[open]) {
-    grid-template:
-      'heading diagnostics' auto
-      'chart diagnostics' 1fr / minmax(0, 1fr) var(--diagnostics-width);
-  }
-
-  .history-heading { min-height: calc(var(--summary-height) + 2px); }
+.diagnostics-error {
+  color: var(--status-fault);
+  padding: 6px 8px;
+  border-inline-start: 2px solid currentColor;
+  background: var(--surface-panel);
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 1100px) and (height > 540px) {
@@ -375,10 +436,9 @@ button { font: inherit; cursor: pointer; }
     --monitor-label-size: clamp(14px, 0.85vw, 16px);
   }
 
-  .connection-meta, .reading, .monitor-content { padding-inline: var(--monitor-inset); }
-  .connection-meta, .reading dt, .legend, .diagnostics { font-size: var(--monitor-label-size); }
+  .connection-meta, .reading dt, .diagnostics { font-size: var(--monitor-label-size); }
 
-  .pause-button {
+  .diagnostics-toggle, .pause-button {
     gap: 6px;
     min-height: clamp(30px, 1.9vw, 36px);
     padding-inline: 10px;
@@ -390,13 +450,9 @@ button { font: inherit; cursor: pointer; }
   .tip-reading .reading-value { font-size: clamp(38px, min(2.8vw, 5.5vh), 54px); }
   .mode-reading dd { font-size: clamp(22px, 1.45vw, 28px); }
 
-  .monitor-content { --summary-height: clamp(42px, 2.5vw, 48px); }
-  .history-heading { justify-content: flex-start; column-gap: clamp(20px, 2vw, 36px); }
-  .history-heading h1 { font-size: clamp(19px, 1.2vw, 23px); }
   .chart canvas { font-size: clamp(12px, 0.74vw, 14px); }
 
-  .diagnostics summary, .diagnostics-readings { padding-inline: 14px; }
-  .diagnostics-readings > div { padding-block: 11px; }
+  .diagnostics { --diagnostics-inset: 12px; }
   .diagnostics-readings dt, .diagnostics .unit { font-size: calc(var(--monitor-label-size) - 1px); }
 }
 
@@ -408,7 +464,7 @@ button { font: inherit; cursor: pointer; }
   box-shadow: var(--shadow-panel);
 }
 
-.about-dialog {
+.app-dialog {
   width: min(380px, calc(100% - 40px));
   padding: 24px;
   border: 1px solid var(--border-default);
@@ -418,18 +474,17 @@ button { font: inherit; cursor: pointer; }
   box-shadow: var(--shadow-floating);
 }
 
-.about-dialog::backdrop { background: var(--surface-backdrop); }
-.about-dialog p { margin-top: 8px; }
-.about-version { color: var(--text-muted); }
-.about-dialog form { margin-top: 20px; text-align: end; }
-.about-dialog button {
+.app-dialog::backdrop { background: var(--surface-backdrop); }
+.app-dialog p { margin-top: 8px; }
+.app-dialog form { margin-top: 20px; text-align: end; }
+.app-dialog button {
   padding: 6px 14px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-app);
   color: var(--text-primary);
 }
-.about-dialog button:hover { background: var(--surface-hover); }
+.app-dialog button:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-hover); }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes panel-enter {
@@ -440,37 +495,27 @@ button { font: inherit; cursor: pointer; }
   .menu-panel,
   .instrument,
   .firmware-message,
-  .diagnostics[open] > :not(summary),
-  .about-dialog[open] {
+  .app-dialog[open] {
     animation: panel-enter var(--motion-fast) ease-out;
   }
-
-  .diagnostics summary::before { transition: rotate var(--motion-fast) ease-out; }
 }
 
 @media (width < 640px) {
   .shell { --gutter: 8px; }
-  .reading, .connection-meta, .monitor-content { padding-inline: 8px; }
+  .monitor-workspace { --monitor-inset: 8px; }
   .readings { --reading-size: 21px; }
   .reading .unit { font-size: 11px; }
   .mode-reading dd { font-size: 14px; }
-  .legend { column-gap: 10px; }
 }
 
-@media (max-height: 540px) {
-  .workspace { padding-block: 4px; }
-  .connection-meta { padding-block: 4px; font-size: 12px; line-height: 1.25; }
-  .reading { padding-block: 4px; }
-  .reading dt { font-size: 11px; line-height: 1.25; }
-  .reading dd { margin-top: 2px; line-height: 1.15; }
-  .readings { --reading-size: 19px; }
-  .mode-reading dd { font-size: 13px; }
-  .monitor-content {
-    --summary-height: 24px;
-    row-gap: 4px;
-    padding-block: 4px;
+@media (width < 700px) {
+  .monitor-content:has(> .diagnostics:not([hidden])) {
+    grid-template-areas: 'readings readings' 'chart diagnostics';
   }
-  .history-heading h1 {
+}
+
+@media (width <= 480px) {
+  .diagnostics-toggle-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -478,11 +523,25 @@ button { font: inherit; cursor: pointer; }
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .legend { gap: 2px 10px; font-size: 11px; line-height: 1.25; }
-  .legend li { gap: 4px; }
-  .swatch { width: 12px; }
+  .diagnostics-toggle { min-width: 28px; padding-inline: 4px; }
+  .diagnostics { --diagnostics-inset: 6px; }
+  .diagnostics-group { padding-inline: 6px; }
+  .diagnostics-readings { column-gap: 6px; }
+}
+
+@media (max-height: 540px) {
+  .workspace { padding-block: 4px; }
+  .monitor-workspace { --monitor-spacing: 4px; }
+  .monitor-workspace { --monitor-spacing: 4px; }
+  .connection-meta { padding-block: 4px; font-size: 12px; line-height: 1.25; }
+  .diagnostics-toggle, .pause-button { min-height: 24px; }
+  .reading { padding-block: 4px; }
+  .reading dt { font-size: 11px; line-height: 1.25; }
+  .reading dd { margin-top: 2px; line-height: 1.15; }
+  .readings { --reading-size: 19px; }
+  .mode-reading dd { font-size: 13px; }
   .chart { padding: 2px 4px; }
   .chart > [role='img'] { min-height: 104px; }
   .chart-empty { padding: 4px 8px; font-size: 12px; }
-  .diagnostics summary { font-size: 12px; }
+  .diagnostics-heading { padding-block: 5px; }
 }
