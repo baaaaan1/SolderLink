@@ -98,6 +98,32 @@ impl Placement {
         }
     }
 
+    fn fit_width(
+        self,
+        displays: &Displays,
+        width: f64,
+        expected_width: Option<u32>,
+    ) -> Option<Self> {
+        if expected_width.is_some_and(|expected| expected != self.size.width) {
+            return None;
+        }
+
+        let mut size = self.size.to_logical::<f64>(self.scale_factor);
+        size.width = width;
+        let mut next = self.fit_size(displays, size);
+        if next.size.height != self.size.height || next.scale_factor != self.scale_factor {
+            return None;
+        }
+        if next.size.width == self.size.width
+            || (expected_width.is_none() && next.size.width < self.size.width)
+        {
+            return None;
+        }
+
+        next.position.y = self.position.y;
+        Some(next)
+    }
+
     fn apply(self, window: &WebviewWindow) -> tauri::Result<()> {
         if window.outer_position()? != self.position {
             window.set_position(self.position)?;
@@ -238,7 +264,58 @@ pub(crate) fn resize_window(
     Ok(())
 }
 
-pub fn restore_and_watch(window: &WebviewWindow, path: PathBuf) -> tauri::Result<()> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WindowWidthChange {
+    previous_width: f64,
+    width: u32,
+}
+
+#[tauri::command]
+pub(crate) fn resize_window_width(
+    window: WebviewWindow,
+    width: f64,
+    expected_width: Option<u32>,
+) -> Result<Option<WindowWidthChange>, InvokeError> {
+    if !width.is_finite() || width < 1.0 {
+        return Err("Window width must be positive.".into());
+    }
+    let Some((current, displays)) = Placement::read(&window).zip(Displays::read(&window)) else {
+        return Ok(None);
+    };
+    let Some(next) = current.fit_width(&displays, width, expected_width) else {
+        return Ok(None);
+    };
+
+    next.apply(&window)?;
+    Ok(Some(WindowWidthChange {
+        previous_width: current.size.to_logical::<f64>(current.scale_factor).width,
+        width: next.size.width,
+    }))
+}
+
+#[derive(Clone)]
+pub(crate) struct WindowPlacement {
+    path: PathBuf,
+    layout: Arc<Mutex<Layout>>,
+}
+
+impl WindowPlacement {
+    pub(crate) fn save_from(&self, window: &WebviewWindow) {
+        let current = Placement::read(window);
+        let layout = self.layout.lock().unwrap();
+        if let Some(placement) = current.or(layout.normal) {
+            if let Err(error) = save(&self.path, placement) {
+                eprintln!("Failed to save window placement: {error}");
+            }
+        }
+    }
+}
+
+pub(crate) fn restore_and_watch(
+    window: &WebviewWindow,
+    path: PathBuf,
+) -> tauri::Result<WindowPlacement> {
     let displays = Displays::read(window);
     let current = Placement::read(window);
     let saved = fs::read(&path)
@@ -261,13 +338,18 @@ pub fn restore_and_watch(window: &WebviewWindow, path: PathBuf) -> tauri::Result
         recover_on_restore: false,
         normal: Placement::read(window),
     }));
+    let placement = WindowPlacement {
+        path,
+        layout: Arc::clone(&layout),
+    };
     let observed_window = window.clone();
-    let observed_layout = Arc::clone(&layout);
+    let observed_placement = placement.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
         | WindowEvent::ScaleFactorChanged { .. } => {
-            let placement = observed_layout
+            let placement = observed_placement
+                .layout
                 .lock()
                 .unwrap()
                 .update(Placement::read(&observed_window));
@@ -276,12 +358,7 @@ pub fn restore_and_watch(window: &WebviewWindow, path: PathBuf) -> tauri::Result
             }
         }
         WindowEvent::CloseRequested { .. } => {
-            let layout = observed_layout.lock().unwrap();
-            if let Some(placement) = Placement::read(&observed_window).or(layout.normal) {
-                if let Err(error) = save(&path, placement) {
-                    eprintln!("Failed to save window placement: {error}");
-                }
-            }
+            observed_placement.save_from(&observed_window);
         }
         _ => {}
     });
@@ -317,7 +394,7 @@ pub fn restore_and_watch(window: &WebviewWindow, path: PathBuf) -> tauri::Result
             }
         }
     });
-    Ok(())
+    Ok(placement)
 }
 
 #[cfg(test)]
@@ -410,6 +487,40 @@ mod tests {
         assert_eq!(resized.scale_factor, EXTERNAL.scale_factor);
         assert_eq!(resized.position, EXTERNAL.position);
         assert_eq!(resized.size, PhysicalSize::new(1902, 1031));
+    }
+
+    #[test]
+    fn diagnostics_width_fits_the_monitor_without_changing_height() {
+        let displays = Displays {
+            areas: vec![EXTERNAL, PRIMARY],
+            primary: Some(PRIMARY),
+        };
+        let compact = Placement {
+            position: PhysicalPosition::new(-650, 80),
+            ..COMPACT_ON_EXTERNAL
+        };
+        let expanded = compact.fit_width(&displays, 1600.0, None).unwrap();
+        assert_eq!(expanded.size, PhysicalSize::new(1920, 480));
+        assert_eq!(expanded.position, PhysicalPosition::new(-1920, 80));
+        let restored = expanded
+            .fit_width(&displays, 420.0, Some(expanded.size.width))
+            .unwrap();
+        assert_eq!(restored.size, compact.size);
+        assert_eq!(restored.position, expanded.position);
+    }
+
+    #[test]
+    fn restoring_diagnostics_width_respects_manual_resize() {
+        let displays = Displays {
+            areas: vec![EXTERNAL],
+            primary: Some(EXTERNAL),
+        };
+        assert!(COMPACT_ON_EXTERNAL
+            .fit_width(&displays, 420.0, Some(1080))
+            .is_none());
+        assert!(COMPACT_ON_EXTERNAL
+            .fit_width(&displays, 400.0, None)
+            .is_none());
     }
 
     #[test]

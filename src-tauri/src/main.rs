@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_update;
 mod telemetry;
 mod usb_frame;
 mod usb_telemetry;
@@ -9,8 +10,16 @@ use tauri::Manager;
 use telemetry::MockTelemetry;
 use usb_telemetry::UsbTelemetry;
 
+#[tauri::command]
+fn open_project_repository() -> Result<(), String> {
+    tauri_plugin_opener::open_url("https://github.com/baaaaan1/T210-Link", None::<&str>)
+        .map_err(|error| error.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(app_update::AppUpdater::default())
         .manage(MockTelemetry::default())
         .manage(UsbTelemetry::default())
         .setup(|app| {
@@ -19,17 +28,23 @@ fn main() {
                     .path()
                     .app_local_data_dir()?
                     .join("window-placement.json");
-                window_placement::restore_and_watch(&window, path)?;
+                app.manage(window_placement::restore_and_watch(&window, path)?);
             }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_project_repository,
+            app_update::check_app_update,
+            app_update::download_app_update,
+            app_update::install_app_update,
             telemetry::start_mock_telemetry,
             telemetry::stop_mock_telemetry,
             usb_telemetry::list_usb_ports,
             usb_telemetry::connect_usb_telemetry,
             usb_telemetry::disconnect_usb_telemetry,
-            window_placement::resize_window
+            usb_telemetry::set_usb_auto_reconnect,
+            window_placement::resize_window,
+            window_placement::resize_window_width
         ])
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {

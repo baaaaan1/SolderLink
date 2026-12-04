@@ -1,0 +1,93 @@
+name: Release Windows installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Prepare release configuration
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or $env:GITHUB_REF_NAME -cne "v$version") {
+            throw 'The tag must match the stable app version in src-tauri/tauri.conf.json.'
+          }
+          $existing = gh release view $env:GITHUB_REF_NAME --json isDraft --jq .isDraft 2>$null
+          if ($LASTEXITCODE -eq 0 -and $existing -eq 'false') {
+            throw 'This release has already been published. Use a new version.'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:UPDATER_PUBLIC_KEY)) {
+            throw 'Set the TAURI_UPDATER_PUBLIC_KEY Actions variable before building a release.'
+          }
+          @{
+            bundle = @{ createUpdaterArtifacts = $true }
+            plugins = @{ updater = @{ pubkey = $env:UPDATER_PUBLIC_KEY.Trim() } }
+          } | ConvertTo-Json -Depth 4 | Set-Content -Path src-tauri/tauri.release.json -Encoding utf8
+          "version=$version" >> $env:GITHUB_OUTPUT
+          $notes = git for-each-ref '--format=%(contents:subject)%0a%0a%(contents:body)' $env:GITHUB_REF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $delimiter = [guid]::NewGuid().ToString()
+          "notes<<$delimiter" >> $env:GITHUB_OUTPUT
+          $notes >> $env:GITHUB_OUTPUT
+          $delimiter >> $env:GITHUB_OUTPUT
+
+      - name: Run checks
+        shell: pwsh
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Build and upload draft
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: T210 Link ${{ github.ref_name }}
+          releaseBody: ${{ steps.release.outputs.notes }}
+          releaseDraft: true
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --target x86_64-pc-windows-msvc --config src-tauri/tauri.release.json
+
+      - name: Verify updater manifest
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -Raw latest.json | ConvertFrom-Json
+          $installer = $manifest.platforms.'windows-x86_64-nsis'
+          if ($manifest.version -ne $env:RELEASE_VERSION -or !$installer.url -or !$installer.signature) {
+            throw 'The draft is missing a signed NSIS update for its version.'
+          }

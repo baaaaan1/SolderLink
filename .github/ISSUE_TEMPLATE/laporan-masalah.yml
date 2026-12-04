@@ -1,0 +1,37 @@
+name: Laporan masalah
+description: Laporkan masalah pada aplikasi T210 Link.
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cara mengulang masalah
+      description: Tulis langkah yang Anda lakukan hingga masalah muncul.
+      placeholder: |
+        1. Buka T210 Link.
+        2. Pilih menu …
+        3. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Hasil yang muncul dan yang diharapkan
+      description: Jelaskan apa yang Anda lihat dan apa yang seharusnya terjadi.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Versi T210 Link dan Windows
+      description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
+      placeholder: T210 Link 0.1.1, Windows 11 24H2
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostik dan tangkapan layar
+      description: Untuk Live USB, sertakan build firmware, nomor port COM, dan pesan Diagnostics yang relevan.

@@ -1,18 +1,22 @@
-# Dependensi dan hasil kompilasi frontend
+# Dependensi dan hasil build
 /node_modules/
 /dist/
-
-# Hasil kompilasi Rust, installer, dan skema Tauri
 /src-tauri/target/
 /src-tauri/gen/
 
-# Konfigurasi lokal
+# Artefak rilis dan kunci privat updater
+/src-tauri/tauri.release.json
+/latest.json
+t210-link.key
+
+# Konfigurasi dan riwayat editor lokal
 .env
 .env.*
 !.env.example
 *.local
 /src-tauri/.cargo/config.toml
 /.hallmark/salt
+/.history/
 
 # Log dan rekaman USB lokal
 *.log
