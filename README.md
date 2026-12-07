@@ -74,7 +74,7 @@ Rust membaca data serial di thread terpisah dan mengirim telemetri ke Svelte mel
 
 ## Kontribusi
 
-Cari atau laporkan masalah melalui [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Untuk mengajukan perubahan, ikuti [panduan kontribusi](CONTRIBUTING.md) dan [aturan proyek](AGENTS.md).
+Cari atau laporkan masalah melalui [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Untuk mengajukan perubahan, ikuti [panduan kontribusi](CONTRIBUTING.md).
 
 ## Lisensi ikon
 

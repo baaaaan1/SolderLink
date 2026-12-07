@@ -19,5 +19,3 @@ Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/T210-Link/iss
 ## Simpan berkas pengujian
 
 Simpan rekaman USB mentah di `captures/` untuk pekerjaan lokal. Letakkan cuplikan yang dipakai dalam tes di `src-tauri/tests/fixtures/` dan catat asal serta cakupannya. [Daftar fixture](docs/pengujian.md#fixture-telemetri) · [Aturan `.gitignore`](.gitignore).
-
-Pembagian tanggung jawab Rust dan Svelte serta aturan telemetri tercantum di [AGENTS.md](AGENTS.md).

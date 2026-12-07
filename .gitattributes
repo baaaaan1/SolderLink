@@ -1,5 +1,2 @@
 * text=auto eol=lf
 *.ico binary
-
-# Pertahankan format asli skill yang disalin dari upstream.
-.agents/skills/** -text whitespace=cr-at-eol,-blank-at-eof
