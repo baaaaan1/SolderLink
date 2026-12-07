@@ -238,6 +238,17 @@ impl Drop for Worker {
 }
 
 impl UsbTelemetry {
+    pub(crate) fn with_firmware_update<T>(
+        &self,
+        update: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        let worker = self.0.try_lock().map_err(|_| "USB is busy")?;
+        if worker.is_some() {
+            return Err("Disconnect Live USB before updating the station".into());
+        }
+        update()
+    }
+
     pub(crate) fn stop_all(&self) {
         if let Ok(mut worker) = self.0.lock() {
             if let Some(active) = worker.take() {

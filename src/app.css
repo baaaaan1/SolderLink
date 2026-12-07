@@ -127,6 +127,12 @@ button { font: inherit; cursor: pointer; }
 
 .workspace { padding-block: 32px; }
 
+.firmware-workspace {
+  --gutter: clamp(8px, 1.5vw, 24px);
+  width: min(100%, 1068px);
+  padding-block: 16px;
+}
+
 .monitor-workspace {
   --gutter: clamp(16px, 1.5vw, 24px);
   --monitor-inset: 20px;
@@ -456,14 +462,6 @@ button { font: inherit; cursor: pointer; }
   .diagnostics-readings dt, .diagnostics .unit { font-size: calc(var(--monitor-label-size) - 1px); }
 }
 
-.firmware-message {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-panel);
-  padding: 20px;
-  background: var(--surface-panel);
-  box-shadow: var(--shadow-panel);
-}
-
 .app-dialog {
   width: min(380px, calc(100% - 40px));
   padding: 24px;
@@ -494,7 +492,6 @@ button { font: inherit; cursor: pointer; }
 
   .menu-panel,
   .instrument,
-  .firmware-message,
   .app-dialog[open] {
     animation: panel-enter var(--motion-fast) ease-out;
   }

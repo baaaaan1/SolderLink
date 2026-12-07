@@ -1,10 +1,14 @@
 ## Ringkasan
 
-<!-- Jelaskan perubahan dan alasannya. Gunakan Closes #123 jika PR ini menyelesaikan issue. -->
+<!-- Jelaskan apa yang berubah dan alasannya. Gunakan Closes #123 jika pull request ini menyelesaikan issue. -->
 
 ## Verifikasi
 
-<!-- Cantumkan perintah pemeriksaan dan hasilnya. Catat pengujian perangkat fisik yang masih diperlukan jika relevan. -->
+<!-- Cantumkan pemeriksaan yang dijalankan dan hasilnya. -->
+
+## Pengujian perangkat
+
+<!-- Jika relevan, catat hasil uji pada perangkat fisik dan skenario yang masih perlu diuji. -->
 
 ## Tangkapan layar
 

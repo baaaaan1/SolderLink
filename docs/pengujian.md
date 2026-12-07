@@ -2,9 +2,11 @@
 
 [← Kembali ke README](../README.md) · [Panduan kontribusi](../CONTRIBUTING.md) · [Telemetri USB](telemetri-usb.md) · [Rilis Windows](rilis-windows.md)
 
+[Pemeriksaan otomatis](#pemeriksaan-otomatis) · [Fixture](#fixture-telemetri) · [Uji Live USB](#uji-live-usb-di-windows) · [Uji firmware](#uji-pembaruan-firmware-di-windows) · [Catatan bilah judul](#catatan-verifikasi-bilah-judul)
+
 ## Pemeriksaan otomatis
 
-Jalankan dari direktori proyek melalui PowerShell setelah memasang dependensi.
+Jalankan perintah berikut di PowerShell dari direktori yang tercantum setelah memasang dependensi.
 
 | Bagian | Direktori | Perintah |
 | --- | --- | --- |
@@ -32,6 +34,12 @@ Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pem
 4. Ulangi dengan **Sambung Ulang Otomatis** aktif. Jika nomor COM tetap sama, periksa apakah aplikasi tersambung kembali. Jika nomor COM berubah, pilih **Putuskan Koneksi**, segarkan daftar, lalu sambungkan ke port yang baru.
 
 Catat versi aplikasi, Windows, build firmware, dan nomor COM saat melaporkan hasil.
+
+## Uji pembaruan firmware di Windows
+
+Untuk memverifikasi rilis yang mendukung pembaruan stasiun, ikuti [langkah pembaruan firmware](penggunaan.md#perbarui-firmware-stasiun) dengan perangkat dan paket yang kompatibel. Periksa bahwa monitor melepas port serial, aplikasi menemukan bootloader untuk stasiun yang sama, dan stasiun melaporkan versi yang sesuai setelah tersambung kembali.
+
+Uji cabut dan pasang ulang kabel serta alur **Pemulihan USB** jika transfer terputus dan stasiun masih berada dalam bootloader. Catat tahap yang dilaporkan, hasil pemulihan, dan skenario yang belum dijalankan.
 
 ## Catatan verifikasi bilah judul
 

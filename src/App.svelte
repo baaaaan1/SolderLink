@@ -9,6 +9,8 @@
   import { messagesByLocale, type Locale } from './i18n';
   import AboutDialog from './AboutDialog.svelte';
   import AppUpdateDialog from './AppUpdateDialog.svelte';
+  import FirmwareUpdatePanel from './FirmwareUpdatePanel.svelte';
+  import { isFirmwarePackage, isFirmwareUid, updateStationFirmware, type FirmwareProgress, type FirmwareResult, type FirmwareTarget } from './stationFirmware';
   import TelemetryChart from './TelemetryChart.svelte';
   import TitleBar from './TitleBar.svelte';
   import {
@@ -111,6 +113,14 @@
   let refreshing = $state(false);
   let ports = $state<UsbPort[]>([]);
   let selectedPort = $state('');
+  let firmwareFile = $state.raw<File>();
+  let firmwarePackageInvalid = $state(false);
+  let firmwareBusy = $state(false);
+  let firmwareProgress = $state<FirmwareProgress>();
+  let firmwareResult = $state<FirmwareResult>();
+  let firmwareError = $state<string>();
+  let firmwareRecovery = $state(false);
+  let firmwareRecoveryUid = $state('');
   let plot = $state.raw<{ samples: PlotSample[]; endMs: number; latest?: PlotSample; usb?: UsbTelemetryEvent }>({
     samples: [],
     endMs: 0,
@@ -118,6 +128,9 @@
 
   const selectedUsbPort = $derived(ports.find((port) => port.portName === selectedPort));
   const selectedPortLabel = $derived(selectedUsbPort ? formatUsbPort(selectedUsbPort) : selectedPort);
+  const canRefreshPorts = $derived(!firmwareBusy && !refreshing && !usbOperation &&
+    (!usbSession || (!usbAutoReconnect && connection === 'stale')));
+  const canSelectPort = $derived(!firmwareBusy && !refreshing && !usbOperation && !usbSession);
   const connectionStatus = $derived(
     usbOperation === 'connecting' && connection === 'disconnected' ? monitor.waiting :
     usbOperation === 'disconnecting' ? monitor.disconnecting :
@@ -325,7 +338,7 @@
   }
 
   async function refreshPorts() {
-    if (refreshing || usbOperation || (usbSession && (usbAutoReconnect || connection !== 'stale'))) return;
+    if (!canRefreshPorts) return;
     refreshing = true;
     portListError = undefined;
     try {
@@ -345,7 +358,7 @@
   }
 
   async function connectUsb() {
-    if (source !== 'usb' || !selectedPort || usbSession || usbOperation || refreshing) return;
+    if (firmwareBusy || source !== 'usb' || !selectedPort || usbSession || usbOperation || refreshing) return;
     usbOperation = 'connecting';
     usbError = undefined;
     usbEpoch = undefined;
@@ -386,8 +399,55 @@
     }
   }
 
+  function selectFirmwarePackage(file?: File) {
+    if (firmwareBusy) return;
+    firmwareProgress = undefined;
+    firmwareResult = undefined;
+    firmwareError = undefined;
+    firmwarePackageInvalid = !!file && !isFirmwarePackage(file);
+    firmwareFile = firmwarePackageInvalid ? undefined : file;
+  }
+
+  function selectUsbPort(portName: string) {
+    if (canSelectPort) selectedPort = portName;
+  }
+
+  async function installFirmware() {
+    if (!appWindow || !firmwareFile || firmwareBusy || usbOperation || refreshing) return;
+    const recoveryUid = firmwareRecoveryUid.trim().toUpperCase();
+    if (firmwareRecovery ? !isFirmwareUid(recoveryUid) : !selectedPort) return;
+    const target: FirmwareTarget = firmwareRecovery
+      ? { portName: null, recoveryUid }
+      : { portName: selectedPort, recoveryUid: null };
+    firmwareBusy = true;
+    firmwareProgress = undefined;
+    firmwareResult = undefined;
+    firmwareError = undefined;
+    try {
+      if (!(await disconnectUsb())) throw new Error(usbError ?? messages.firmware.releaseFailed);
+      const result = await updateStationFirmware(firmwareFile, target, (progress) => {
+        if (!mounted || !firmwareBusy) return;
+        firmwareProgress = progress;
+        if (progress.uid) firmwareRecoveryUid = progress.uid;
+      });
+      firmwareResult = result;
+      firmwareRecovery = false;
+      selectedPort = result.portName;
+      try {
+        ports = await listUsbPorts();
+        portListError = undefined;
+      } catch (error) {
+        portListError = String(error);
+      }
+    } catch (error) {
+      firmwareError = error instanceof Error ? error.message : String(error);
+    } finally {
+      firmwareBusy = false;
+    }
+  }
+
   async function toggleUsbAutoReconnect(enabled: boolean) {
-    if (usbOperation) return;
+    if (firmwareBusy || usbOperation) return;
     usbOperation = 'setting-reconnect';
     try {
       if (usbSession) await usbSession.setAutoReconnect(enabled);
@@ -401,7 +461,7 @@
   }
 
   async function changeSource(next: TelemetrySource) {
-    if (source === next || usbOperation) return;
+    if (firmwareBusy || source === next || usbOperation) return;
     if (usbSession && !(await disconnectUsb())) return;
     unsubscribeMock?.();
     unsubscribeMock = undefined;
@@ -547,7 +607,7 @@
   {refreshing}
   usbConnected={!!usbSession}
   usbStale={connection === 'stale'}
-  usbBusy={!!usbOperation}
+  usbBusy={firmwareBusy || !!usbOperation}
   {usbAutoReconnect}
   {view}
   {theme}
@@ -555,7 +615,7 @@
   nativeWindow={!!appWindow}
   {maximized}
   {windowSizes}
-  onSelectPort={(port) => selectedPort = port}
+  onSelectPort={selectUsbPort}
   onRefresh={refreshPorts}
   onConnect={connectUsb}
   onDisconnect={disconnectUsb}
@@ -572,7 +632,7 @@
   onClose={() => runWindowAction('close')}
 />
 
-<main class={['shell workspace', { 'monitor-workspace': view === 'monitor' }]}>
+<main class={['shell workspace', view === 'monitor' ? 'monitor-workspace' : 'firmware-workspace']}>
   {#if windowError}
     <p class="workspace-error" role="alert">{messages.titleBar[windowError]}</p>
   {/if}
@@ -687,7 +747,32 @@
       </div>
     </section>
   {:else}
-    <p class="firmware-message">{messages.firmwareUnavailable}</p>
+    <FirmwareUpdatePanel
+      messages={messages.firmware}
+      {locale}
+      nativeWindow={!!appWindow}
+      {ports}
+      {selectedPort}
+      {selectedPortLabel}
+      {portListError}
+      {refreshing}
+      {canSelectPort}
+      {canRefreshPorts}
+      monitorConnected={!!usbSession}
+      busy={firmwareBusy}
+      usbBusy={refreshing || !!usbOperation}
+      packageName={firmwareFile?.name}
+      packageInvalid={firmwarePackageInvalid}
+      progress={firmwareProgress}
+      result={firmwareResult}
+      error={firmwareError}
+      bind:recovery={firmwareRecovery}
+      bind:recoveryUid={firmwareRecoveryUid}
+      onSelectPackage={selectFirmwarePackage}
+      onSelectPort={selectUsbPort}
+      onRefreshPorts={refreshPorts}
+      onStart={installFirmware}
+    />
   {/if}
 </main>
 
