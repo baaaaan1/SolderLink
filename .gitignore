@@ -1,31 +1,33 @@
-# Dependensi dan hasil build
+# Dependensi dan keluaran kompilasi
 /node_modules/
 /dist/
 /src-tauri/target/
 /src-tauri/gen/
+*.tsbuildinfo
 
-# Artefak rilis dan kunci privat updater
+# Keluaran rilis dan kunci privat pembaruan aplikasi
 /src-tauri/tauri.release.json
 /latest.json
 t210-link.key
 
-# Konfigurasi dan riwayat editor lokal
+# Konfigurasi lokal dan templat variabel lingkungan
+*.local
 .env
 .env.*
 !.env.example
-*.local
+!.env.*.example
 /src-tauri/.cargo/config.toml
-/.hallmark/salt
-/.history/
 
 # Log dan rekaman USB lokal
 *.log
 /captures/
 
-# Salinan posisi jendela di akar proyek
+# Salinan lokal posisi jendela
 /window-placement.json
 /window-placement.*.tmp
 
-# Metadata Windows
+# Riwayat editor dan metadata lokal
+/.history/
+/.hallmark/salt
 Thumbs.db
 Desktop.ini

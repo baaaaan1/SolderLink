@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app_update;
+mod station_firmware;
 mod telemetry;
 mod usb_frame;
 mod usb_telemetry;
@@ -43,6 +44,7 @@ fn main() {
             usb_telemetry::connect_usb_telemetry,
             usb_telemetry::disconnect_usb_telemetry,
             usb_telemetry::set_usb_auto_reconnect,
+            station_firmware::update_station_firmware,
             window_placement::resize_window,
             window_placement::resize_window_width
         ])

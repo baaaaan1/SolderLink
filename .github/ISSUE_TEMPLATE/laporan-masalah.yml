@@ -30,8 +30,21 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bagian aplikasi
+      options:
+        - Monitor (Live USB)
+        - Monitor (Mock)
+        - Pembaruan firmware stasiun
+        - Instalasi atau pembaruan aplikasi
+        - Tampilan atau lainnya
+
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostik dan tangkapan layar
-      description: Untuk Live USB, sertakan build firmware, nomor port COM, dan pesan Diagnostics yang relevan.
+      description: >-
+        Untuk Live USB, sertakan build firmware, nomor port COM, dan pesan Diagnostics yang relevan.
+        Untuk pembaruan firmware, sertakan tahap terakhir dan pesan yang ditampilkan aplikasi.

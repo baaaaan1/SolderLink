@@ -1,20 +1,20 @@
 # Panduan kontribusi T210 Link
 
-[← Kembali ke README](README.md) · [Panduan pengujian](docs/pengujian.md) · [Referensi telemetri USB](docs/telemetri-usb.md)
+[← Kembali ke README](README.md) · [🐞 Laporan masalah](#laporkan-masalah) · [🔀 Pull request](#ajukan-pull-request) · [🧪 Berkas pengujian](#simpan-berkas-pengujian)
 
 ## Laporkan masalah
 
-Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Jika belum ada, buka issue dan pilih formulir **Laporan masalah**.
+Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Jika belum ada, pilih formulir **Laporan masalah** saat [membuat issue](https://github.com/baaaaan1/T210-Link/issues/new/choose).
 
 - Tulis langkah untuk mengulang masalah, hasil yang muncul, dan hasil yang diharapkan.
 - Cantumkan versi T210 Link dan Windows. Versi aplikasi tersedia di **Bantuan → Tentang** atau **Help → About**.
-- Untuk **Live USB**, sertakan build firmware, nomor port COM, dan pesan **Diagnostics** yang relevan. Lampirkan tangkapan layar jika membantu menjelaskan masalah.
+- Untuk **Live USB**, sertakan build firmware, nomor port COM, dan pesan **Diagnostics** yang relevan. Untuk pembaruan firmware, sertakan tahap terakhir yang ditampilkan aplikasi. Lampirkan tangkapan layar jika membantu menjelaskan masalah.
 
 ## Ajukan pull request
 
-1. Ikuti [panduan mulai cepat](README.md#mulai-cepat). Buat branch dari `main` untuk perubahan Anda.
-2. Jalankan pemeriksaan yang sesuai dengan perubahan. [Panduan pengujian](docs/pengujian.md#pemeriksaan-otomatis).
-3. Buka pull request ke `main`. Isi [templat pull request](.github/pull_request_template.md) dengan ringkasan, hasil pemeriksaan, dan pengujian perangkat fisik yang masih diperlukan. Jika perubahan menyelesaikan issue, tautkan dengan `Closes #123`.
+1. Buat branch dari `main` dan siapkan lingkungan dengan [panduan mulai cepat](README.md#mulai-cepat).
+2. Jalankan [pemeriksaan otomatis](docs/pengujian.md#pemeriksaan-otomatis) yang sesuai dengan perubahan. Untuk perubahan yang melibatkan perangkat, catat hasil uji fisik atau bagian yang masih perlu diuji.
+3. Buka pull request ke `main`. Isi [templat pull request](.github/pull_request_template.md) dengan ringkasan dan hasil pemeriksaan. Jika perubahan menyelesaikan issue, tautkan dengan `Closes #123`.
 
 ## Simpan berkas pengujian
 

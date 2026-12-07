@@ -2,6 +2,8 @@
 
 [← Kembali ke README](../README.md) · [Panduan pengujian](pengujian.md) · [Workflow rilis](../.github/workflows/release-windows.yml)
 
+[Kompilasi lokal](#kompilasi-lokal) · [Penandatanganan](#siapkan-penandatanganan) · [Penerbitan](#terbitkan-rilis)
+
 ## Kompilasi lokal
 
 Siapkan [prasyarat Windows](../README.md#prasyarat), lalu jalankan `npm ci` dari direktori proyek. Gunakan salah satu perintah berikut.

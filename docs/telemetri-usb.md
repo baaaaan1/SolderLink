@@ -1,6 +1,6 @@
 # Format telemetri Live USB
 
-[← Kembali ke README](../README.md) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
+[← Kembali ke README](../README.md) · [Panduan penggunaan](penggunaan.md#hubungkan-stasiun-melalui-usb) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
 
 [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
 
