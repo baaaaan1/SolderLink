@@ -31,3 +31,8 @@ t210-link.key
 /.hallmark/salt
 Thumbs.db
 Desktop.ini
+
+# Panduan dan skill agen lokal
+/AGENTS.md
+/.agents/skills/
+/skills-lock.json
