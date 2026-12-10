@@ -3624,7 +3624,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "t210-link"
+name = "solderlink"
 version = "0.1.1"
 dependencies = [
  "crc32fast",

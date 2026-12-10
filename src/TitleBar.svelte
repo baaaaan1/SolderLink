@@ -321,7 +321,7 @@
 <svelte:window onpointerdown={closeOutside} onfocusin={closeOutside} onblur={() => closeMenu()} />
 
 <header class="title-bar">
-  <span class="app-name" data-tauri-drag-region>T210 Link</span>
+  <span class="app-name" data-tauri-drag-region>SolderLink</span>
   <div class="menu-area" bind:this={menuArea}>
     <div class="menu-bar" role="menubar" aria-label={menuNames.overflow}>
       {#each rootMenus as menu (menu)}

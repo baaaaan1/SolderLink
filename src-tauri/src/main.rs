@@ -13,7 +13,7 @@ use usb_telemetry::UsbTelemetry;
 
 #[tauri::command]
 fn open_project_repository() -> Result<(), String> {
-    tauri_plugin_opener::open_url("https://github.com/baaaaan1/T210-Link", None::<&str>)
+    tauri_plugin_opener::open_url("https://github.com/baaaaan1/SolderLink", None::<&str>)
         .map_err(|error| error.to_string())
 }
 
@@ -58,5 +58,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("failed to run T210 Link");
+        .expect("failed to run SolderLink");
 }

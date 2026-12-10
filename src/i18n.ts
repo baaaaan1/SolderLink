@@ -94,7 +94,7 @@ const english = {
   firmware: {
     heading: 'Station Firmware',
     description: 'Install a firmware package on your T210 over USB.',
-    desktopOnly: 'Open T210 Link for Windows to update the station.',
+    desktopOnly: 'Open SolderLink for Windows to update the station.',
     package: 'Firmware package',
     packageHelpLabel: 'About firmware packages',
     packageHelp: 'Choose a .t210 package for your station. The updater checks compatibility before writing.',
@@ -220,7 +220,7 @@ export const messagesByLocale: Record<Locale, Messages> = {
     firmware: {
       heading: 'Firmware Stasiun',
       description: 'Pasang paket firmware pada T210 melalui USB.',
-      desktopOnly: 'Buka T210 Link untuk Windows untuk memperbarui stasiun.',
+      desktopOnly: 'Buka SolderLink untuk Windows untuk memperbarui stasiun.',
       package: 'Paket firmware',
       packageHelpLabel: 'Tentang paket firmware',
       packageHelp: 'Pilih paket .t210 untuk stasiun Anda. Kompatibilitas paket diperiksa sebelum firmware ditulis.',

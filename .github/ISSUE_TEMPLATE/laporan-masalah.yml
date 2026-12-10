@@ -1,5 +1,5 @@
 name: Laporan masalah
-description: Laporkan masalah pada aplikasi T210 Link.
+description: Laporkan masalah pada aplikasi SolderLink.
 body:
   - type: textarea
     id: steps
@@ -7,7 +7,7 @@ body:
       label: Cara mengulang masalah
       description: Tulis langkah yang Anda lakukan hingga masalah muncul.
       placeholder: |
-        1. Buka T210 Link.
+        1. Buka SolderLink.
         2. Pilih menu …
         3. …
     validations:
@@ -24,9 +24,9 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Versi T210 Link dan Windows
+      label: Versi SolderLink dan Windows
       description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
-      placeholder: T210 Link 0.1.1, Windows 11 24H2
+      placeholder: SolderLink 0.1.1, Windows 11 24H2
     validations:
       required: true
 

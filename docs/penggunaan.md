@@ -1,4 +1,4 @@
-# Panduan penggunaan T210 Link
+# Panduan penggunaan SolderLink
 
 [← Kembali ke README](../README.md) · [Referensi telemetri USB](telemetri-usb.md)
 
@@ -39,7 +39,9 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 
 Pada rilis yang mendukung pembaruan aplikasi desktop, buka **Bantuan → Periksa Update…** untuk melihat versi baru dan catatan rilis. Pilih **Download**, lalu **Install dan Restart** saat siap. Pemasangan menghentikan perekaman telemetri dan membuka kembali aplikasi.
 
-Pengguna versi `0.1.0` perlu memasang installer yang mendukung pembaruan secara manual. Versi yang terpasang dapat dilihat di **Bantuan → Tentang**. [GitHub Releases](https://github.com/baaaaan1/T210-Link/releases).
+Pengguna versi `0.1.0` perlu memasang installer yang mendukung pembaruan secara manual. Versi yang terpasang dapat dilihat di **Bantuan → Tentang**. [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases).
+
+Saat beralih dari T210 Link ke SolderLink, Windows mencatat keduanya sebagai instalasi terpisah. Setelah SolderLink berjalan, hapus instalasi T210 Link melalui **Settings → Apps → Installed apps**. Biarkan opsi hapus data aplikasi tidak dicentang agar pengaturan dan data lokal tetap tersedia di SolderLink.
 
 ## Perbarui firmware stasiun
 
