@@ -1,8 +1,8 @@
-# T210 Link
+# SolderLink
 
-**T210 Link** adalah aplikasi desktop Windows untuk memantau stasiun solder **ABToolkit T210 High-End**. Hubungkan stasiun untuk membaca telemetri melalui **Live USB**, atau pilih **Mock** untuk mencoba monitor tanpa perangkat.
+**SolderLink** adalah aplikasi desktop Windows untuk lini stasiun solder ABToolkit, yang mencakup **T210, T115, T245, dan T12**. **Live USB** saat ini mendukung **T210 High-End**. Pilih **Mock** untuk mencoba monitor tanpa perangkat.
 
-[![Unduhan Windows](https://img.shields.io/badge/Unduhan-Windows-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/T210-Link/releases)
+[![Unduhan Windows](https://img.shields.io/badge/Unduhan-Windows-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/SolderLink/releases)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-087E8B?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-C4380B?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/docs/svelte/overview)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/docs/)
@@ -12,11 +12,13 @@
 
 ## Instalasi
 
-1. Buka [GitHub Releases](https://github.com/baaaaan1/T210-Link/releases) dan pilih rilis yang ingin dipasang.
+1. Buka [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases) dan pilih rilis yang ingin dipasang.
 2. Di bagian **Assets**, unduh installer **NSIS x64** (`.exe`).
-3. Jalankan installer, lalu buka **T210 Link** dari menu Start.
+3. Jalankan installer, lalu buka **SolderLink** dari menu Start.
 
-Jika installer belum tersedia, ikuti langkah [menjalankan aplikasi dari sumber](#mulai-cepat).
+Rilis lama `v0.1.1` masih terpasang dengan nama **T210 Link**.
+
+Jika installer SolderLink belum tersedia, ikuti langkah [menjalankan aplikasi dari sumber](#mulai-cepat).
 
 ## Penggunaan
 
@@ -45,8 +47,8 @@ Langkah sambung ulang, pengaturan grafik, dan pemulihan pembaruan stasiun tersed
 Jalankan perintah berikut di PowerShell. Jika repositori sudah tersedia, jalankan kedua perintah `npm` dari direktori proyek.
 
 ```powershell
-git clone https://github.com/baaaaan1/T210-Link.git
-Set-Location T210-Link
+git clone https://github.com/baaaaan1/SolderLink.git
+Set-Location SolderLink
 npm ci
 npm run tauri dev
 ```
@@ -74,7 +76,7 @@ Rust membaca data serial di thread terpisah dan mengirim telemetri ke Svelte mel
 
 ## Kontribusi
 
-Cari atau laporkan masalah melalui [GitHub Issues](https://github.com/baaaaan1/T210-Link/issues). Untuk mengajukan perubahan, ikuti [panduan kontribusi](CONTRIBUTING.md).
+Cari atau laporkan masalah melalui [GitHub Issues](https://github.com/baaaaan1/SolderLink/issues). Untuk mengajukan perubahan, ikuti [panduan kontribusi](CONTRIBUTING.md).
 
 ## Lisensi ikon
 

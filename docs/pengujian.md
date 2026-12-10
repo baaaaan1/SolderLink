@@ -1,4 +1,4 @@
-# Pengujian T210 Link
+# Pengujian SolderLink
 
 [← Kembali ke README](../README.md) · [Panduan kontribusi](../CONTRIBUTING.md) · [Telemetri USB](telemetri-usb.md) · [Rilis Windows](rilis-windows.md)
 

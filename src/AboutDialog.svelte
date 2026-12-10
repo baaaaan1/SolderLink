@@ -9,7 +9,7 @@
     messages: Messages['about'];
     onCheckForUpdates: () => void;
   } = $props();
-  const repository = 'baaaaan1/T210-Link';
+  const repository = 'baaaaan1/SolderLink';
   const repositoryUrl = `https://github.com/${repository}`;
   let dialog: HTMLDialogElement;
   let repositoryError = $state(false);
@@ -42,7 +42,7 @@
     <header class="about-header">
       <img class="about-logo" src={appLogo} width="52" height="52" alt="" />
       <div>
-        <h2 id="about-title">T210 Link</h2>
+        <h2 id="about-title">SolderLink</h2>
         <p class="about-version">{messages.version} {version}</p>
       </div>
       <form method="dialog">

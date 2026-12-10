@@ -4,7 +4,7 @@
 
 [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
 
-T210 Link membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Firmware `main_off_only` mengirim satu frame teks ASCII per baris saat DTR aktif, dengan interval nominal **200 ms**. Ikuti nama, kapitalisasi, dan urutan token pada contoh. Pisahkan token dengan spasi dan akhiri setiap frame dengan `\r\n` atau `\n`. Parser menerima hingga **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Pengiriman di firmware](https://github.com/baaaaan1/T210-High-End/blob/f7fbac0/src/core/app_measurements.cpp#L133) · [Parser Live USB](../src-tauri/src/usb_frame.rs).
+SolderLink membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Firmware `main_off_only` mengirim satu frame teks ASCII per baris saat DTR aktif, dengan interval nominal **200 ms**. Ikuti nama, kapitalisasi, dan urutan token pada contoh. Pisahkan token dengan spasi dan akhiri setiap frame dengan `\r\n` atau `\n`. Parser menerima hingga **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Pengiriman di firmware](https://github.com/baaaaan1/T210-High-End/blob/f7fbac0/src/core/app_measurements.cpp#L133) · [Parser Live USB](../src-tauri/src/usb_frame.rs).
 
 ## Contoh frame
 

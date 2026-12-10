@@ -74,7 +74,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: T210 Link ${{ github.ref_name }}
+          releaseName: SolderLink ${{ github.ref_name }}
           releaseBody: ${{ steps.release.outputs.notes }}
           releaseDraft: true
           uploadUpdaterJson: true

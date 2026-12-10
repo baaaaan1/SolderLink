@@ -11,13 +11,13 @@ Siapkan [prasyarat Windows](../README.md#prasyarat), lalu jalankan `npm ci` dari
 | Hasil | Perintah | Lokasi |
 | --- | --- | --- |
 | Installer NSIS | `npm run tauri build` | `src-tauri/target/release/bundle/nsis/` |
-| Aplikasi debug dengan aset tertanam | `npm run tauri build -- --debug --no-bundle` | `src-tauri/target/debug/t210-link.exe` |
+| Aplikasi debug dengan aset tertanam | `npm run tauri build -- --debug --no-bundle` | `src-tauri/target/debug/solderlink.exe` |
 
 ## Siapkan penandatanganan
 
-Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositori `baaaaan1/T210-Link`. Kedua aset tersebut perlu dapat diakses oleh aplikasi yang telah terpasang.
+Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositori `baaaaan1/SolderLink`. Kedua aset tersebut perlu dapat diakses oleh aplikasi yang telah terpasang.
 
-1. Buat pasangan kunci updater sekali. Simpan kunci privat dan kata sandinya di tempat aman. Gunakan pasangan kunci yang sama untuk rilis berikutnya. [Panduan updater Tauri](https://v2.tauri.app/plugin/updater/).
+1. Gunakan kembali pasangan kunci updater T210 Link agar instalasi lama dapat memverifikasi pembaruan. Untuk instalasi proyek baru, buat pasangan kunci updater sekali. Simpan kunci privat dan kata sandinya di tempat aman. [Panduan updater Tauri](https://v2.tauri.app/plugin/updater/).
 
    ```powershell
    npm run tauri signer generate -- --write-keys "$env:USERPROFILE\.tauri\t210-link.key"
@@ -41,5 +41,5 @@ Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositor
    git push origin v0.1.1
    ```
 
-3. Tunggu workflow **Release Windows installer** selesai. Periksa draf di [GitHub Releases](https://github.com/baaaaan1/T210-Link/releases). Pastikan installer NSIS x64, tanda tangan `.sig`, dan `latest.json` tersedia, lalu publikasikan sebagai **Latest**.
+3. Tunggu workflow **Release Windows installer** selesai. Periksa draf di [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases). Pastikan installer NSIS x64, tanda tangan `.sig`, dan `latest.json` tersedia, lalu publikasikan sebagai **Latest**.
 4. Dari versi sebelumnya yang sudah mendukung updater, buka **Bantuan → Periksa Update…** atau **Help → Check for Updates…**. Setelah pemasangan dan mulai ulang, pastikan nomor versi di **Tentang** atau **About** sesuai dengan rilis baru.

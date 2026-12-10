@@ -1,8 +1,8 @@
 [package]
-name = "t210-link"
+name = "solderlink"
 version = "0.1.1"
 edition = "2021"
-description = "Desktop companion for the ABToolkit T210 High-End"
+description = "Windows desktop companion for ABToolkit soldering stations"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
