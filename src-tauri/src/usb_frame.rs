@@ -20,6 +20,7 @@ pub(crate) enum UsbOperatingMode {
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum UsbFrame {
+    DeviceInfo(UsbDeviceInfo),
     Diagnostic(UsbDiagnosticFrame),
     Ui {
         id: UsbFrameId,
@@ -31,21 +32,54 @@ pub(crate) enum UsbFrame {
 pub(crate) struct UsbFrameId {
     pub(crate) frame: u32,
     pub(crate) snapshot_us: u32,
+    pub(crate) sample_us: Option<u32>,
 }
 
-impl UsbFrame {
-    pub(crate) fn id(&self) -> UsbFrameId {
-        match self {
-            Self::Diagnostic(frame) => frame.id,
-            Self::Ui { id, .. } => *id,
-        }
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub(crate) enum UsbProfile {
+    Off,
+    Bench,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub(crate) enum UsbSession {
+    Off,
+    Idle,
+    Run,
+    Sleep,
+    Fault,
+    Locked,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UsbRuntimeStatus {
+    pub(crate) profile: UsbProfile,
+    pub(crate) session: UsbSession,
+    heat_allowed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub(crate) enum StationModel {
+    T210,
+    T115,
+    T245,
+    T12,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct UsbDeviceInfo {
+    model: StationModel,
+    firmware: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
 pub(crate) struct UsbDiagnosticFrame {
     pub(crate) id: UsbFrameId,
     pub(crate) mode: Option<UsbOperatingMode>,
+    pub(crate) runtime: Option<UsbRuntimeStatus>,
     pub(crate) readings: Option<UsbReadings>,
 }
 
@@ -117,12 +151,140 @@ impl FrameDecoder {
 }
 
 fn parse_line(line: &str) -> Option<UsbFrame> {
-    let mut fields = line.split_ascii_whitespace();
+    let mut fields = line.split_ascii_whitespace().peekable();
     match fields.next()? {
+        "device_info" => parse_device_info(fields).map(UsbFrame::DeviceInfo),
         "main_off_only" => parse_diagnostic(fields).map(UsbFrame::Diagnostic),
-        "t210_ui" => parse_ui(fields),
+        "t210_status" if fields.next()? == "v=2" => {
+            parse_status_v2(fields).map(UsbFrame::Diagnostic)
+        }
+        "t210_ui" => {
+            let v2 = fields.next_if_eq(&"v=2").is_some();
+            parse_ui(fields, v2)
+        }
         _ => None,
     }
+}
+
+fn parse_device_info<'a>(mut fields: impl Iterator<Item = &'a str>) -> Option<UsbDeviceInfo> {
+    let model = match field(&mut fields, "model=")? {
+        "T210" => StationModel::T210,
+        "T115" => StationModel::T115,
+        "T245" => StationModel::T245,
+        "T12" => StationModel::T12,
+        _ => return None,
+    };
+    if fields.next()? != "protocol=1" {
+        return None;
+    }
+    let firmware = match fields.next() {
+        None => None,
+        Some(token) => {
+            let value = token.strip_prefix("fw=")?;
+            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_graphic()) {
+                return None;
+            }
+            Some(value.to_owned())
+        }
+    };
+    if fields.next().is_some() {
+        return None;
+    }
+    Some(UsbDeviceInfo { model, firmware })
+}
+
+fn parse_status_v2<'a>(mut fields: impl Iterator<Item = &'a str>) -> Option<UsbDiagnosticFrame> {
+    let profile = match field(&mut fields, "profile=")? {
+        "OFF" => UsbProfile::Off,
+        "BENCH" => UsbProfile::Bench,
+        _ => return None,
+    };
+    let init = field(&mut fields, "init=")?;
+    let frame = field(&mut fields, "frame=")?.parse().ok()?;
+    let fresh = flag(&mut fields, "fresh=")?;
+    let supply = field(&mut fields, "hc_est_uV=")?;
+    if fields.next()? != "ref=RAIL_EST" {
+        return None;
+    }
+    flag(&mut fields, "sleep_raw=")?;
+    flag(&mut fields, "sleep_active=")?;
+    flag(&mut fields, "sleep_valid=")?;
+    let id = UsbFrameId {
+        frame,
+        snapshot_us: field(&mut fields, "snapshot_us=")?.parse().ok()?,
+        sample_us: Some(field(&mut fields, "sample_us=")?.parse().ok()?),
+    };
+    let clock_valid = flag(&mut fields, "clock_valid=")?;
+    let heat_allowed = flag(&mut fields, "heat_allowed=")?;
+    flag(&mut fields, "update_lock=")?;
+    let (session, mode) = match field(&mut fields, "session=")? {
+        "OFF" => (UsbSession::Off, Some(UsbOperatingMode::Disabled)),
+        "IDLE" => (UsbSession::Idle, None),
+        "RUN" => (UsbSession::Run, Some(UsbOperatingMode::Run)),
+        "SLEEP" => (UsbSession::Sleep, Some(UsbOperatingMode::Sleep)),
+        "FAULT" => (UsbSession::Fault, Some(UsbOperatingMode::Fault)),
+        "LOCKED" => (UsbSession::Locked, None),
+        _ => return None,
+    };
+    let output = field(&mut fields, "sample_output=")?;
+    if !matches!(output, "LOW" | "NA") {
+        return None;
+    }
+    let duty_ppm = field(&mut fields, "last_duty_cmd_ppm=")?
+        .parse::<u32>()
+        .ok()?;
+    flag(&mut fields, "service_write=")?;
+    if fields.next()? != "COMMISSIONING=0" {
+        return None;
+    }
+    field(&mut fields, "NTC=")?;
+    field(&mut fields, "VIN=")?;
+    u32::from_str_radix(field(&mut fields, "F=")?, 16).ok()?;
+    u32::from_str_radix(field(&mut fields, "I=")?, 16).ok()?;
+    let mut extra = fields.peekable();
+
+    if extra
+        .peek()
+        .is_some_and(|token| token.starts_with("report_skipped="))
+    {
+        field(&mut extra, "report_skipped=")?.parse::<u32>().ok()?;
+    }
+
+    if extra
+        .peek()
+        .is_some_and(|token| token.starts_with("nextion_overflow="))
+    {
+        field(&mut extra, "nextion_overflow=")?
+            .parse::<u16>()
+            .ok()?;
+    }
+
+    if extra.next().is_some() {
+        return None;
+    }
+
+    let readings = if fresh && clock_valid && init == "OK" && output == "LOW" {
+        Some(UsbReadings {
+            pa0_mean: None,
+            supply_estimate_volts: parse_supply(supply)?,
+            ntc_estimate_c: None,
+            tip_temperature_c: None,
+            heater_duty_percent: (profile == UsbProfile::Bench && duty_ppm <= 1_000_000)
+                .then_some(f64::from(duty_ppm) / 10_000.0),
+        })
+    } else {
+        None
+    };
+    Some(UsbDiagnosticFrame {
+        id,
+        mode,
+        runtime: Some(UsbRuntimeStatus {
+            profile,
+            session,
+            heat_allowed,
+        }),
+        readings,
+    })
 }
 
 fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiagnosticFrame> {
@@ -161,7 +323,11 @@ fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiag
         return None;
     }
     let snapshot_us = field(&mut fields, "snapshot_us=")?.parse().ok()?;
-    let id = UsbFrameId { frame, snapshot_us };
+    let id = UsbFrameId {
+        frame,
+        snapshot_us,
+        sample_us: None,
+    };
     field(&mut fields, "sample_us=")?.parse::<u32>().ok()?;
     let clock_valid = flag(&mut fields, "clock_valid=")?;
 
@@ -204,6 +370,7 @@ fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiag
         return Some(UsbDiagnosticFrame {
             id,
             mode,
+            runtime: None,
             readings: None,
         });
     }
@@ -212,11 +379,7 @@ fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiag
     if pa0_mean.is_some_and(|value| !(0.0..=4095.0).contains(&value)) {
         return None;
     }
-    let supply_estimate_volts = if supply == "NA" {
-        None
-    } else {
-        Some(f64::from(supply.parse::<u32>().ok()?) / 1_000_000.0)
-    };
+    let supply_estimate_volts = parse_supply(supply)?;
     let ntc_estimate_c = match ntc {
         None | Some("N/A") => None,
         Some(value) => Some(
@@ -243,6 +406,7 @@ fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiag
     Some(UsbDiagnosticFrame {
         id,
         mode,
+        runtime: None,
         readings: Some(UsbReadings {
             pa0_mean,
             supply_estimate_volts,
@@ -253,11 +417,23 @@ fn parse_diagnostic<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbDiag
     })
 }
 
-fn parse_ui<'a>(fields: impl Iterator<Item = &'a str>) -> Option<UsbFrame> {
+fn parse_supply(value: &str) -> Option<Option<f64>> {
+    if value == "NA" {
+        return Some(None);
+    }
+    Some(Some(f64::from(value.parse::<u32>().ok()?) / 1_000_000.0))
+}
+
+fn parse_ui<'a>(fields: impl Iterator<Item = &'a str>, v2: bool) -> Option<UsbFrame> {
     let mut fields = fields.peekable();
     let id = UsbFrameId {
         frame: field(&mut fields, "frame=")?.parse().ok()?,
         snapshot_us: field(&mut fields, "snapshot_us=")?.parse().ok()?,
+        sample_us: if v2 {
+            Some(field(&mut fields, "sample_us=")?.parse().ok()?)
+        } else {
+            None
+        },
     };
     let setpoint_c = field(&mut fields, "setpoint=")?.parse().ok()?;
     let actual_temp_c = match field(&mut fields, "actual_temp=")? {
@@ -357,13 +533,36 @@ mod tests {
         HOST_REPORTS.lines().next().unwrap()
     }
 
+    #[test]
+    fn accepts_status_v2_with_or_without_report_counters() {
+        let report = include_str!("../tests/fixtures/t210_usb_v2.com4.txt")
+            .lines()
+            .find(|line| line.starts_with("t210_status v=2 "))
+            .unwrap();
+        assert!(report.ends_with(" I=0"));
+        let original = parse_line(report);
+        assert!(matches!(original, Some(UsbFrame::Diagnostic(_))));
+
+        let with_counters = format!("{report} report_skipped=3 nextion_overflow=1");
+        assert_eq!(parse_line(&with_counters), original);
+
+        for invalid in [
+            " report_skipped=invalid nextion_overflow=1",
+            " report_skipped=3 nextion_overflow=65536",
+        ] {
+            assert_eq!(parse_line(&format!("{report}{invalid}")), None);
+        }
+    }
+
     fn expected_sample() -> UsbDiagnosticFrame {
         UsbDiagnosticFrame {
             id: UsbFrameId {
                 frame: 1,
                 snapshot_us: 201000,
+                sample_us: None,
             },
             mode: Some(UsbOperatingMode::Disabled),
+            runtime: None,
             readings: Some(UsbReadings {
                 pa0_mean: Some(54.0),
                 supply_estimate_volts: Some(24.316715),
@@ -371,6 +570,58 @@ mod tests {
                 tip_temperature_c: None,
                 heater_duty_percent: None,
             }),
+        }
+    }
+
+    #[test]
+    fn decodes_device_info_and_telemetry_across_serial_reads() {
+        let wire = format!(
+            "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109\r\n{}\r\n",
+            fresh_report()
+        );
+        let mut decoder = FrameDecoder::default();
+        let frames: Vec<_> = wire
+            .as_bytes()
+            .chunks(17)
+            .flat_map(|chunk| decode(&mut decoder, chunk))
+            .collect();
+        assert_eq!(
+            frames,
+            [
+                UsbFrame::DeviceInfo(UsbDeviceInfo {
+                    model: StationModel::T210,
+                    firmware: Some("t210_full_tuning_ref109".into()),
+                }),
+                UsbFrame::Diagnostic(expected_sample()),
+            ]
+        );
+    }
+
+    #[test]
+    fn checks_device_info_model_protocol_and_frame_completeness() {
+        for (code, model) in [
+            ("T210", StationModel::T210),
+            ("T115", StationModel::T115),
+            ("T245", StationModel::T245),
+            ("T12", StationModel::T12),
+        ] {
+            assert_eq!(
+                parse_line(&format!("device_info model={code} protocol=1")),
+                Some(UsbFrame::DeviceInfo(UsbDeviceInfo {
+                    model,
+                    firmware: None,
+                }))
+            );
+        }
+        for invalid in [
+            "device_info model=T999 protocol=1",
+            "device_info model=T210",
+            "device_info model=T210 protocol=2",
+            "device_info model=T210 protocol=1 fw=",
+            "device_info model=T210 protocol=1 fw=versié",
+            "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109 ABORTED",
+        ] {
+            assert_eq!(parse_line(invalid), None, "{invalid}");
         }
     }
 
@@ -391,8 +642,10 @@ mod tests {
                     id: UsbFrameId {
                         frame: 2,
                         snapshot_us: 202100,
+                        sample_us: None,
                     },
                     mode: Some(UsbOperatingMode::Fault),
+                    runtime: None,
                     readings: None,
                 }),
             ]
@@ -437,6 +690,7 @@ mod tests {
                     UsbFrame::Diagnostic(UsbDiagnosticFrame {
                         id: expected_sample().id,
                         mode: Some(mode),
+                        runtime: None,
                         readings: None,
                     }),
                 ]
@@ -462,6 +716,7 @@ mod tests {
                 Some(UsbFrame::Diagnostic(UsbDiagnosticFrame {
                     id: expected_sample().id,
                     mode: Some(UsbOperatingMode::Disabled),
+                    runtime: None,
                     readings: None,
                 }))
             );
@@ -475,6 +730,7 @@ mod tests {
             Some(UsbFrame::Diagnostic(UsbDiagnosticFrame {
                 id: expected_sample().id,
                 mode: Some(UsbOperatingMode::Disabled),
+                runtime: None,
                 readings: Some(UsbReadings {
                     pa0_mean: Some(0.0),
                     supply_estimate_volts: None,

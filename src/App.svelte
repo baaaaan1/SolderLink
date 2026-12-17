@@ -10,7 +10,11 @@
   import AboutDialog from './AboutDialog.svelte';
   import AppUpdateDialog from './AppUpdateDialog.svelte';
   import FirmwareUpdatePanel from './FirmwareUpdatePanel.svelte';
-  import { isFirmwarePackage, isFirmwareUid, updateStationFirmware, type FirmwareProgress, type FirmwareResult, type FirmwareTarget } from './stationFirmware';
+  import {
+    describeFirmwareError, getFirmwarePackageSelectionError, isFirmwareUid, listStationUsbSerials,
+    readFirmwarePackage, updateStationFirmware, validateStationFirmware,
+    type FirmwareError, type FirmwarePackageSelectionError, type FirmwareProgress, type FirmwareResult, type FirmwareTarget,
+  } from './stationFirmware';
   import TelemetryChart from './TelemetryChart.svelte';
   import TitleBar from './TitleBar.svelte';
   import {
@@ -22,14 +26,20 @@
     listUsbPorts,
     MAX_SAMPLE_GAP_MS,
     MAX_SAMPLES,
+    preferredUsbPort,
     SAMPLE_RATE_HZ,
+    sameUsbIdentity,
     STALE_AFTER_MS,
     subscribeToMockTelemetry,
     type DeviceState,
     type PlotSample,
     type TelemetrySample,
     type TelemetrySource,
+    type UsbDeviceInfo,
+    type UsbIdentity,
+    type UsbMonitorEvent,
     type UsbPort,
+    type UsbTarget,
     type UsbTelemetryEvent,
     type UsbTelemetrySubscription,
   } from './telemetry';
@@ -37,8 +47,7 @@
   type View = 'monitor' | 'firmware';
   type Theme = 'system' | 'light' | 'dark';
   type Connection = UsbTelemetryEvent['state'] | 'connected' | 'error';
-  type WindowWidthChange = { previousWidth: number; width: number };
-  type DiagnosticReading = { label: string; value: string; unit?: string };
+  type DiagnosticReading = { label: string; value: string | number | null | undefined; unit?: string };
   type DiagnosticGroup = {
     id: string;
     title: string;
@@ -84,10 +93,7 @@
   const languagePreference = 't210-link-language';
   const storedTheme = localStorage.getItem(themePreference);
   const autoReconnectPreference = 't210-link-usb-auto-reconnect';
-  const diagnosticsLayoutWidth = 700;
-  const diagnosticsExtraWidth = 252;
-  let diagnosticsWidthChange: WindowWidthChange | null = null;
-  let diagnosticsResize = Promise.resolve();
+  const rememberedStationPreference = 't210-link-usb-station';
   let view = $state<View>('monitor');
   let maximized = $state(false);
   let windowError = $state<'windowActionFailed' | 'resizeFailed'>();
@@ -105,22 +111,31 @@
   let paused = $state(false);
   let diagnosticsOpen = $state(false);
   let connection = $state<Connection>('disconnected');
+  let usbDeviceInfo = $state.raw<UsbDeviceInfo>();
   let usbSession = $state.raw<UsbTelemetrySubscription>();
   let usbOperation = $state<'connecting' | 'disconnecting' | 'setting-reconnect'>();
   let usbAutoReconnect = $state(localStorage.getItem(autoReconnectPreference) === 'true');
+  let rememberedStation = $state.raw(readRememberedStation());
   let usbError = $state<string>();
   let portListError = $state<string>();
   let refreshing = $state(false);
   let ports = $state<UsbPort[]>([]);
   let selectedPort = $state('');
+  let manuallySelectedPort = false;
   let firmwareFile = $state.raw<File>();
-  let firmwarePackageInvalid = $state(false);
-  let firmwareBusy = $state(false);
+  let firmwarePackageSelectionError = $state<FirmwarePackageSelectionError>();
+  let firmwareOperation = $state<'validating' | 'installing'>();
+  const firmwareBusy = $derived(!!firmwareOperation);
   let firmwareProgress = $state<FirmwareProgress>();
   let firmwareResult = $state<FirmwareResult>();
-  let firmwareError = $state<string>();
+  let firmwareError = $state<FirmwareError>();
   let firmwareRecovery = $state(false);
   let firmwareRecoveryUid = $state('');
+  let serialHistory = $state.raw<string[]>([]);
+  let serialHistoryError = $state(false);
+  let unsavedSerial = $state<string>();
+  let firmwareSerialBackup = $state.raw<{ target: FirmwareTarget; uid: string }>();
+  let serialHistoryRequest = 0;
   let plot = $state.raw<{ samples: PlotSample[]; endMs: number; latest?: PlotSample; usb?: UsbTelemetryEvent }>({
     samples: [],
     endMs: 0,
@@ -131,6 +146,11 @@
   const canRefreshPorts = $derived(!firmwareBusy && !refreshing && !usbOperation &&
     (!usbSession || (!usbAutoReconnect && connection === 'stale')));
   const canSelectPort = $derived(!firmwareBusy && !refreshing && !usbOperation && !usbSession);
+  const firmwareTarget = $derived<FirmwareTarget>(firmwareRecovery
+    ? { portName: null, recoveryUid: firmwareRecoveryUid.trim().toUpperCase() }
+    : { portName: selectedPort, recoveryUid: null });
+  const activeSerialBackup = $derived(firmwareSerialBackup?.target.portName === firmwareTarget.portName &&
+    firmwareSerialBackup.target.recoveryUid === firmwareTarget.recoveryUid ? firmwareSerialBackup : undefined);
   const connectionStatus = $derived(
     usbOperation === 'connecting' && connection === 'disconnected' ? monitor.waiting :
     usbOperation === 'disconnecting' ? monitor.disconnecting :
@@ -138,28 +158,38 @@
   );
   const pauseLabel = $derived(paused ? monitor.resume : monitor.pause);
   const diagnosticsError = $derived(source === 'usb' ? portListError ?? usbError : undefined);
-  const usbChartMessage = $derived.by(() => {
-    if (source !== 'usb' || plot.samples.some((sample) =>
-      hasReading(sample.tipTemperatureC) || hasReading(sample.setpointC) || hasReading(sample.heaterDutyPercent)
-    )) return;
+  const hasChartReadings = $derived(plot.samples.some((sample) =>
+    hasReading(sample.tipTemperatureC) || hasReading(sample.setpointC) || hasReading(sample.heaterDutyPercent)
+  ));
+  const chartMessage = $derived.by(() => {
+    if (source === 'mock') {
+      if (plot.samples.length > 0) return;
+      if (connection === 'waiting') return monitor.waitingForSamples;
+      if (connection === 'error') return monitor.mockFailed;
+      return;
+    }
 
     switch (connection) {
-      case 'disconnected': return monitor.selectPort;
+      case 'disconnected': return hasChartReadings ? monitor.reconnectUsb : monitor.selectPort;
       case 'reconnecting': return monitor.waitingForReconnect;
-      case 'stale': return plot.usb?.mode || plot.usb?.ui
+      case 'stale': return plot.usb?.runtime || plot.usb?.mode || plot.usb?.ui
         ? monitor.staleReadings
         : monitor.noValidReports;
-      case 'live': return monitor.unavailableChart;
+      case 'live': return hasChartReadings ? undefined : monitor.unavailableChart;
       default: return monitor.waitingForUsb;
     }
   });
   const usbUi = $derived(plot.usb?.ui);
-  const usbCondition = $derived(usbUi ? usbConditions[usbUi.condition] : undefined);
-  const statusLabel = $derived(
-    usbUi
-      ? usbCondition?.label ?? String(usbUi.condition)
-      : plot.latest?.state ? modeText[plot.latest.state] : unavailable,
-  );
+  const usbRuntime = $derived(plot.usb?.runtime);
+  const usbConditionId = $derived(usbUi?.condition);
+  const usbCondition = $derived(hasReading(usbConditionId) ? usbConditions[usbConditionId] : undefined);
+  const faultReported = $derived(plot.usb?.mode === 'fault' || plot.latest?.state === 'fault');
+  const statusLabel = $derived.by(() => {
+    if (faultReported) return monitor.fault;
+    if (hasReading(usbConditionId)) return usbCondition?.label ?? String(usbConditionId);
+    if (usbRuntime?.session) return usbRuntime.session;
+    return plot.latest?.state ? modeText[plot.latest.state] : unavailable;
+  });
   const thermalReadings = $derived([
     {
       label: monitor.actual,
@@ -188,36 +218,35 @@
       id: 'capture',
       title: monitor.capture,
       icon: 'chart-no-axes-combined',
-      readings: [{ label: monitor.historyWindow, value: number.format(HISTORY_SECONDS), unit: 's' }],
+      readings: [{ label: monitor.historyWindow, value: HISTORY_SECONDS, unit: 's' }],
     };
     if (source === 'mock') {
-      capture.readings.unshift({ label: monitor.mockSampleRate, value: number.format(SAMPLE_RATE_HZ), unit: 'Hz' });
+      capture.readings.unshift({ label: monitor.mockSampleRate, value: SAMPLE_RATE_HZ, unit: 'Hz' });
       return [capture];
     }
 
-    const supplyVoltage = plot.latest?.supplyEstimateVolts ?? null;
-    const power: DiagnosticGroup = {
-      id: 'power',
-      title: monitor.power,
-      icon: 'zap',
-      readings: [diagnosticNumber(monitor.supplyVoltageEstimate, supplyVoltage, 'V')],
-    };
-    if (!usbUi) return [power, capture];
-
-    if (hasReading(plot.usb?.heaterDutyPercent ?? null)) {
-      power.readings.push(diagnosticNumber(monitor.nextionPower, usbUi.dutyPercent, '%'));
-    }
-    power.readings.push({ label: monitor.powerMode, value: usbUi.powerMode ? 'Normal' : 'Smooth' });
-
-    return [
-      power,
+    const showNextionPower = usbRuntime || hasReading(plot.usb?.heaterDutyPercent);
+    const groups: DiagnosticGroup[] = [
+      {
+        id: 'power',
+        title: monitor.power,
+        icon: 'zap',
+        readings: [
+          { label: monitor.supplyVoltageEstimate, value: plot.latest?.supplyEstimateVolts, unit: 'V' },
+          { label: monitor.nextionPower, value: showNextionPower ? usbUi?.dutyPercent : undefined, unit: '%' },
+          { label: monitor.powerMode, value: diagnosticToggle(usbUi?.powerMode, 'Normal', 'Smooth') },
+        ],
+      },
       {
         id: 'station',
         title: monitor.station,
         icon: 'activity',
         readings: [
-          { label: monitor.systemCondition, value: usbUi.stateText },
-          { label: monitor.buzzerSound, value: usbUi.buzzerState ? 'On' : 'Off' },
+          { label: monitor.stationModel, value: usbDeviceInfo?.model },
+          { label: monitor.usbSession, value: usbRuntime?.session },
+          { label: monitor.heatAllowed, value: diagnosticToggle(usbRuntime?.heatAllowed, monitor.allowed, monitor.blocked) },
+          { label: monitor.systemCondition, value: usbUi?.stateText },
+          { label: monitor.buzzerSound, value: diagnosticToggle(usbUi?.buzzerState) },
         ],
       },
       {
@@ -225,26 +254,29 @@
         title: monitor.timer,
         icon: 'timer',
         readings: [
-          {
-            label: monitor.standbyState,
-            value: usbUi.standbyState === null ? unavailable : usbUi.standbyState ? 'On' : 'Off',
-          },
-          diagnosticNumber(monitor.standbyTime, usbUi.standbyTimeSec, 's'),
-          diagnosticNumber(monitor.standbyTemp, usbUi.standbyTempC, '°C'),
+          { label: monitor.standbyState, value: diagnosticToggle(usbUi?.standbyState) },
+          { label: monitor.standbyTime, value: usbUi?.standbyTimeSec, unit: 's' },
+          { label: monitor.standbyTemp, value: usbUi?.standbyTempC, unit: '°C' },
         ],
       },
       {
         id: 'presets',
         title: monitor.memory,
         icon: 'bookmark',
-        readings: usbUi.memory.map((value, index) => diagnosticNumber(`M${index + 1}`, value, '°C')),
+        readings: usbUi?.memory?.map((value, index) => ({ label: `M${index + 1}`, value, unit: '°C' })) ?? [],
       },
       capture,
     ];
+    return groups.map((group) => ({
+      ...group,
+      readings: group.readings.filter(({ value }) =>
+        typeof value === 'string' ? value.trim() !== '' : hasReading(value)
+      ),
+    })).filter((group) => group.readings.length > 0);
   });
 
-  function diagnosticNumber(label: string, value: number | null, unit: string): DiagnosticReading {
-    return hasReading(value) ? { label, value: number.format(value), unit } : { label, value: unavailable };
+  function diagnosticToggle(value: boolean | null | undefined, on = 'On', off = 'Off'): string | undefined {
+    return typeof value === 'boolean' ? (value ? on : off) : undefined;
   }
 
   function publish(endMs: number, latest?: PlotSample) {
@@ -310,7 +342,53 @@
     }
   }
 
-  function onUsbEvent(event: UsbTelemetryEvent) {
+  function readRememberedStation(): UsbIdentity | undefined {
+    try {
+      const identity: Partial<UsbIdentity> | null = JSON.parse(localStorage.getItem(rememberedStationPreference) ?? 'null');
+      if (identity && typeof identity.vid === 'number' && typeof identity.pid === 'number' &&
+          typeof identity.serialNumber === 'string' && identity.serialNumber.trim()) {
+        return { vid: identity.vid, pid: identity.pid, serialNumber: identity.serialNumber };
+      }
+    } catch {
+      // A missing or unreadable preference leaves manual selection available.
+    }
+  }
+
+  function rememberStation(identity: UsbIdentity) {
+    if (sameUsbIdentity(identity, rememberedStation)) return;
+    rememberedStation = identity;
+    try {
+      localStorage.setItem(rememberedStationPreference, JSON.stringify(identity));
+    } catch (error) {
+      console.error('Could not save the USB station.', error);
+    }
+  }
+
+  function onUsbEvent(event: UsbMonitorEvent) {
+    if ('deviceInfo' in event) {
+      usbDeviceInfo = event.deviceInfo;
+      return;
+    }
+    if (event.state === 'waiting' || event.state === 'reconnecting' || event.state === 'disconnected') {
+      usbDeviceInfo = undefined;
+    }
+    const portName = event.portName;
+    if (portName && (portName !== selectedPort || !selectedUsbPort)) {
+      if (portName !== selectedPort) manuallySelectedPort = false;
+      selectedPort = portName;
+      const session = usbSession;
+      void listUsbPorts().then((next) => {
+        if (mounted && usbSession === session && selectedPort === portName && !firmwareBusy) ports = next;
+      }).catch(console.error);
+    }
+    if (event.station) {
+      rememberStation(event.station);
+      if (event.stationSerialSaved === false) unsavedSerial = event.station.serialNumber;
+      if (event.stationSerialSaved) {
+        if (unsavedSerial === event.station.serialNumber) unsavedSerial = undefined;
+        if (view === 'firmware') void refreshSerialHistory();
+      }
+    }
     usbEpoch ??= performance.now() - event.timestampMs;
     connection = event.state;
     lastUsbReport = event;
@@ -330,7 +408,7 @@
       state: null,
       tipTemperatureC: event.ui?.actualTempC ?? event.tipTemperatureC ?? null,
       setpointC: event.ui?.setpointC ?? null,
-      heaterDutyPercent: event.heaterDutyPercent ?? event.ui?.dutyPercent ?? null,
+      heaterDutyPercent: event.runtime ? event.heaterDutyPercent : event.heaterDutyPercent ?? event.ui?.dutyPercent ?? null,
       supplyEstimateVolts: event.supplyEstimateVolts,
       gapBefore: lastSample !== undefined && (usbGap || timestampMs - lastSample.timestampMs > MAX_SAMPLE_GAP_MS),
     });
@@ -344,13 +422,14 @@
     try {
       // An unplug can leave the old COM handle open if reads only time out.
       if (usbSession && !(await disconnectUsb())) return;
+      const previous = manuallySelectedPort ? selectedUsbPort : undefined;
       ports = await listUsbPorts();
-      if (!ports.some((port) => port.portName === selectedPort)) {
-        selectedPort = ports.length === 1 ? ports[0].portName : '';
-      }
+      selectedPort = preferredUsbPort(ports, previous, rememberedStation);
+      manuallySelectedPort = previous?.portName === selectedPort;
     } catch (error) {
       ports = [];
       selectedPort = '';
+      manuallySelectedPort = false;
       portListError = String(error);
     } finally {
       refreshing = false;
@@ -358,12 +437,29 @@
   }
 
   async function connectUsb() {
-    if (firmwareBusy || source !== 'usb' || !selectedPort || usbSession || usbOperation || refreshing) return;
+    if (!selectedPort) return;
+    await openUsb({ kind: 'port', portName: selectedPort });
+  }
+
+  async function initializeUsb() {
+    await refreshPorts();
+    await reconnectRememberedStation();
+  }
+
+  async function reconnectRememberedStation() {
+    if (usbAutoReconnect && rememberedStation &&
+        (!selectedPort || sameUsbIdentity(selectedUsbPort?.identity, rememberedStation))) {
+      await openUsb({ kind: 'station', identity: rememberedStation });
+    }
+  }
+
+  async function openUsb(target: UsbTarget) {
+    if (!mounted || firmwareBusy || source !== 'usb' || usbSession || usbOperation || refreshing) return;
     usbOperation = 'connecting';
     usbError = undefined;
     usbEpoch = undefined;
     try {
-      const session = connectUsbTelemetry(selectedPort, usbAutoReconnect, (event) => {
+      const session = connectUsbTelemetry(target, usbAutoReconnect, (event) => {
         if (mounted && usbSession === session && usbOperation !== 'disconnecting') onUsbEvent(event);
       });
       usbSession = session;
@@ -372,6 +468,7 @@
     } catch (error) {
       usbSession = undefined;
       connection = 'disconnected';
+      usbDeviceInfo = undefined;
       usbError = String(error);
       lastUsbReport = undefined;
       clearUsbReading();
@@ -388,6 +485,7 @@
       usbSession = undefined;
       usbError = undefined;
       connection = 'disconnected';
+      usbDeviceInfo = undefined;
       lastUsbReport = undefined;
       clearUsbReading();
       return true;
@@ -404,35 +502,67 @@
     firmwareProgress = undefined;
     firmwareResult = undefined;
     firmwareError = undefined;
-    firmwarePackageInvalid = !!file && !isFirmwarePackage(file);
-    firmwareFile = firmwarePackageInvalid ? undefined : file;
+    firmwarePackageSelectionError = file ? getFirmwarePackageSelectionError(file) : undefined;
+    firmwareFile = firmwarePackageSelectionError ? undefined : file;
   }
 
   function selectUsbPort(portName: string) {
-    if (canSelectPort) selectedPort = portName;
+    if (!canSelectPort) return;
+    selectedPort = portName;
+    manuallySelectedPort = true;
   }
 
-  async function installFirmware() {
-    if (!appWindow || !firmwareFile || firmwareBusy || usbOperation || refreshing) return;
-    const recoveryUid = firmwareRecoveryUid.trim().toUpperCase();
-    if (firmwareRecovery ? !isFirmwareUid(recoveryUid) : !selectedPort) return;
-    const target: FirmwareTarget = firmwareRecovery
-      ? { portName: null, recoveryUid }
-      : { portName: selectedPort, recoveryUid: null };
-    firmwareBusy = true;
+  async function refreshSerialHistory() {
+    if (!appWindow) return;
+    const request = ++serialHistoryRequest;
+    try {
+      const serials = await listStationUsbSerials();
+      if (!mounted || request !== serialHistoryRequest) return;
+      serialHistory = serials.filter(isFirmwareUid);
+      serialHistoryError = false;
+      if (unsavedSerial && serials.includes(unsavedSerial)) unsavedSerial = undefined;
+      if (firmwareSerialBackup && serials.includes(firmwareSerialBackup.uid)) firmwareSerialBackup = undefined;
+    } catch (error) {
+      if (!mounted || request !== serialHistoryRequest) return;
+      serialHistoryError = true;
+      console.error('Could not read saved station USB serial numbers.', error);
+    }
+  }
+
+  async function installFirmware(backedUpUid?: string) {
+    const file = firmwareFile;
+    if (!appWindow || !file || firmwareBusy || usbOperation || refreshing) return;
+    const target = firmwareTarget;
+    if (target.recoveryUid !== null ? !isFirmwareUid(target.recoveryUid) : !target.portName) return;
+    firmwareOperation = 'validating';
     firmwareProgress = undefined;
     firmwareResult = undefined;
     firmwareError = undefined;
+    let updatedStation: UsbIdentity | undefined;
     try {
+      const firmware = await readFirmwarePackage(file);
+      await validateStationFirmware(firmware);
+      if (!mounted) return;
+      firmwareOperation = 'installing';
       if (!(await disconnectUsb())) throw new Error(usbError ?? messages.firmware.releaseFailed);
-      const result = await updateStationFirmware(firmwareFile, target, (progress) => {
+      const outcome = await updateStationFirmware(firmware, target, (progress) => {
         if (!mounted || !firmwareBusy) return;
         firmwareProgress = progress;
         if (progress.uid) firmwareRecoveryUid = progress.uid;
-      });
+      }, backedUpUid);
+      if (outcome.status === 'serialBackupRequired') {
+        firmwareSerialBackup = { target, uid: outcome.uid };
+        unsavedSerial = outcome.uid;
+        return;
+      }
+      const result = outcome.station;
+      firmwareSerialBackup = undefined;
       firmwareResult = result;
       firmwareRecovery = false;
+      updatedStation = result.identity;
+      rememberStation(result.identity);
       selectedPort = result.portName;
+      manuallySelectedPort = false;
       try {
         ports = await listUsbPorts();
         portListError = undefined;
@@ -440,10 +570,12 @@
         portListError = String(error);
       }
     } catch (error) {
-      firmwareError = error instanceof Error ? error.message : String(error);
+      firmwareError = describeFirmwareError(error);
     } finally {
-      firmwareBusy = false;
+      firmwareOperation = undefined;
+      void refreshSerialHistory();
     }
+    if (updatedStation) await openUsb({ kind: 'station', identity: updatedStation });
   }
 
   async function toggleUsbAutoReconnect(enabled: boolean) {
@@ -458,6 +590,7 @@
     } finally {
       usbOperation = undefined;
     }
+    await reconnectRememberedStation();
   }
 
   async function changeSource(next: TelemetrySource) {
@@ -478,7 +611,7 @@
       startMock();
     } else {
       connection = 'disconnected';
-      void refreshPorts();
+      void initializeUsb();
     }
   }
 
@@ -495,12 +628,17 @@
   }
 
   function readView() {
-    view = window.location.hash === '#firmware' ? 'firmware' : 'monitor';
+    setView(window.location.hash === '#firmware' ? 'firmware' : 'monitor');
   }
 
   function openView(next: View) {
-    view = next;
+    setView(next);
     window.history.replaceState(null, '', `#${next}`);
+  }
+
+  function setView(next: View) {
+    view = next;
+    if (next === 'firmware') void refreshSerialHistory();
   }
 
   function changeTheme(next: Theme) {
@@ -534,20 +672,6 @@
 
   function toggleDiagnostics() {
     diagnosticsOpen = !diagnosticsOpen;
-    if (!appWindow) return;
-
-    diagnosticsResize = diagnosticsResize.then(async () => {
-      if (diagnosticsOpen) {
-        if (diagnosticsWidthChange || window.innerWidth >= diagnosticsLayoutWidth) return;
-        diagnosticsWidthChange = await invoke<WindowWidthChange | null>('resize_window_width', {
-          width: Math.max(diagnosticsLayoutWidth, window.innerWidth + diagnosticsExtraWidth),
-        });
-      } else if (diagnosticsWidthChange) {
-        const { previousWidth, width } = diagnosticsWidthChange;
-        diagnosticsWidthChange = null;
-        await invoke<WindowWidthChange | null>('resize_window_width', { width: previousWidth, expectedWidth: width });
-      }
-    }).catch(console.error);
   }
 
   onMount(() => {
@@ -558,7 +682,7 @@
     let unlistenResize: (() => void) | undefined;
     const nativeWindow = appWindow;
     if (nativeWindow) {
-      void refreshPorts();
+      void initializeUsb();
       let resizeRevision = 0;
       const syncMaximized = () => {
         const revision = ++resizeRevision;
@@ -600,7 +724,7 @@
 <TitleBar
   {locale}
   {messages}
-  {ports}
+    {ports}
   {selectedPort}
   {selectedPortLabel}
   {source}
@@ -640,47 +764,53 @@
     <section class="instrument" aria-labelledby="history-heading">
       <h1 id="history-heading" class="visually-hidden">{monitor.history}</h1>
       <div class="connection-meta">
-        <span class="source-label">
-          <Icon name={source === 'mock' ? 'flask-conical' : 'usb'} size={14} />
-          {messages.sources[source]}
-        </span>
-        <span class="connection" data-state={connection} role="status" title={usbSession ? selectedPortLabel : undefined}>
-          {connectionStatus}{usbSession && selectedPort ? ` · ${selectedPort}` : ''}
-        </span>
+        <div class="monitor-source">
+          <span class="source-label">
+            <Icon name={source === 'mock' ? 'flask-conical' : 'usb'} size={14} />
+            {messages.sources[source]}
+          </span>
+          <span class="connection" data-state={connection} role="status" title={usbSession ? selectedPortLabel : undefined}>
+            {connectionStatus}{usbSession && usbDeviceInfo ? ` · ${usbDeviceInfo.model}` : ''}{usbSession && selectedPort ? ` · ${selectedPort}` : ''}
+          </span>
+        </div>
         <span class="visually-hidden" role="status">{paused ? monitor.captureContinues : ''}</span>
         <span class="visually-hidden" role="status">{diagnosticsError ? monitor.usbError : ''}</span>
-        <button
-          class="diagnostics-toggle"
-          type="button"
-          aria-label={monitor.diagnostics}
-          aria-expanded={diagnosticsOpen}
-          aria-controls="diagnostics-panel"
-          title={diagnosticsOpen ? monitor.hideDiagnostics : monitor.showDiagnostics}
-          onclick={toggleDiagnostics}
-        >
-          <Icon name="clipboard-list" size={16} />
-          <span class="diagnostics-toggle-label">{monitor.diagnostics}</span>
-          {#if diagnosticsError}
-            <span class="diagnostics-indicator" aria-hidden="true"></span>
-          {/if}
-        </button>
-        <button
-          class="pause-button"
-          data-paused={paused}
-          type="button"
-          disabled={!paused && (connection === 'waiting' || connection === 'error' || (source === 'usb' && plot.samples.length === 0))}
-          onclick={togglePause}
-        >
-          <Icon name={paused ? 'play' : 'circle-pause'} size={12} />
-          {pauseLabel}
-        </button>
+        <span class="visually-hidden" role="status">{faultReported ? monitor.fault : ''}</span>
+        <div class="monitor-actions">
+          <button
+            class="diagnostics-toggle"
+            type="button"
+            aria-expanded={diagnosticsOpen}
+            aria-controls="diagnostics-panel"
+            title={diagnosticsOpen ? monitor.hideDiagnostics : monitor.showDiagnostics}
+            onclick={toggleDiagnostics}
+          >
+            <Icon name="clipboard-list" size={16} />
+            {monitor.diagnostics}
+            {#if diagnosticsError}
+              <span class="diagnostics-indicator" aria-hidden="true"></span>
+            {/if}
+          </button>
+          <button
+            class="pause-button"
+            data-paused={paused}
+            type="button"
+            disabled={!paused && (connection === 'waiting' || connection === 'error' || (source === 'usb' && plot.samples.length === 0))}
+            onclick={togglePause}
+          >
+            <Icon name={paused ? 'play' : 'circle-pause'} size={12} />
+            {pauseLabel}
+          </button>
+        </div>
       </div>
 
       <div class="monitor-content">
         <dl class="readings" aria-label={monitor.readouts}>
           {#each thermalReadings as reading (reading.series)}
             <div class={['reading', { 'tip-reading': reading.series === 'tip' }]} data-series={reading.series}>
-              <dt><Icon name={reading.icon} size={14} />{reading.label}</dt>
+              <dt title={reading.series === 'heater' && usbRuntime?.profile === 'BENCH' ? monitor.lastCommandedDuty : undefined}>
+                <Icon name={reading.icon} size={14} />{reading.label}
+              </dt>
               <dd class={['reading-value', { unavailable: !hasReading(reading.value) }]}>
                 {#if hasReading(reading.value)}
                   {number.format(reading.value)} <span class="unit">{reading.unit}</span>
@@ -690,10 +820,10 @@
               </dd>
             </div>
           {/each}
-          <div class={['reading mode-reading', { fault: plot.usb?.mode === 'fault' || plot.latest?.state === 'fault' }]}>
+          <div class={['reading mode-reading', { fault: faultReported }]}>
             <dt><Icon name="activity" size={14} />{monitor.status}</dt>
-            <dd data-condition={usbUi?.condition}>
-              {#if usbCondition}
+            <dd data-condition={usbConditionId} class={{ unavailable: statusLabel === unavailable }}>
+              {#if usbCondition && !faultReported}
                 <Icon name={usbCondition.icon} size={16} />
               {/if}
               {statusLabel}
@@ -701,14 +831,13 @@
           </div>
         </dl>
 
-        <div class="chart">
-          <TelemetryChart samples={plot.samples} endMs={plot.endMs} {source} theme={activeTheme} messages={monitor} />
-          {#if usbChartMessage}
-            <div class="chart-empty" role="status">{usbChartMessage}</div>
-          {:else if plot.samples.length === 0 && (connection === 'waiting' || connection === 'error')}
-            <div class="chart-empty">
-              {connection === 'error' ? monitor.mockFailed : monitor.waitingForSamples}
-            </div>
+        <div class="chart" data-empty={!hasChartReadings}>
+          {#if chartMessage && hasChartReadings}
+            <p class="chart-state chart-notice" role="status">{chartMessage}</p>
+          {/if}
+          <TelemetryChart samples={plot.samples} endMs={plot.endMs} {source} {paused} theme={activeTheme} messages={monitor} />
+          {#if chartMessage && !hasChartReadings}
+            <p class="chart-state chart-empty" role="status">{chartMessage}</p>
           {/if}
         </div>
 
@@ -717,10 +846,11 @@
             <Icon name="clipboard-list" size={16} />
             <span>{monitor.diagnostics}</span>
           </h2>
-          <div class="diagnostics-body">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (Make the scroll area keyboard accessible.) -->
+          <div class="diagnostics-body" role="group" aria-labelledby="diagnostics-heading" tabindex="0">
             {#if diagnosticsError}
               <p class="diagnostics-error">
-                {portListError ? monitor.portListFailed : monitor.usbConnectionIssue}<br />
+                <strong>{portListError ? monitor.portListFailed : monitor.usbConnectionIssue}</strong>
                 {diagnosticsError}
               </p>
             {/if}
@@ -734,8 +864,8 @@
                   {#each group.readings as reading (reading.label)}
                     <div>
                       <dt>{reading.label}</dt>
-                      <dd>
-                        {reading.value}{#if reading.unit}<span class="unit">&nbsp;{reading.unit}</span>{/if}
+                      <dd class:measurement={typeof reading.value === 'number'}>
+                        {typeof reading.value === 'number' ? number.format(reading.value) : reading.value}{#if reading.unit}<span class="unit">&nbsp;{reading.unit}</span>{/if}
                       </dd>
                     </div>
                   {/each}
@@ -760,18 +890,27 @@
       {canRefreshPorts}
       monitorConnected={!!usbSession}
       busy={firmwareBusy}
+      validating={firmwareOperation === 'validating'}
       usbBusy={refreshing || !!usbOperation}
       packageName={firmwareFile?.name}
-      packageInvalid={firmwarePackageInvalid}
+      packageSelectionError={firmwarePackageSelectionError}
       progress={firmwareProgress}
       result={firmwareResult}
       error={firmwareError}
+      {serialHistory}
+      {serialHistoryError}
+      unsavedSerial={activeSerialBackup?.uid ?? unsavedSerial}
+      serialBackupRequired={!!activeSerialBackup}
       bind:recovery={firmwareRecovery}
       bind:recoveryUid={firmwareRecoveryUid}
       onSelectPackage={selectFirmwarePackage}
       onSelectPort={selectUsbPort}
       onRefreshPorts={refreshPorts}
-      onStart={installFirmware}
+      onStart={() => installFirmware()}
+      onContinueWithoutSaving={() => {
+        if (activeSerialBackup) void installFirmware(activeSerialBackup.uid);
+      }}
+      onRefreshSerialHistory={refreshSerialHistory}
     />
   {/if}
 </main>

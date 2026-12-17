@@ -1,6 +1,12 @@
 name: Laporan masalah
-description: Laporkan masalah pada aplikasi SolderLink.
+description: Laporkan masalah instalasi, Monitor, atau pembaruan SolderLink.
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/SolderLink/issues).
+        Lihat [petunjuk instalasi](https://github.com/baaaaan1/SolderLink#instalasi) atau [panduan pengguna](https://github.com/baaaaan1/SolderLink/blob/main/docs/penggunaan.md) untuk memeriksa langkah yang relevan.
+
   - type: textarea
     id: steps
     attributes:
@@ -14,10 +20,18 @@ body:
       required: true
 
   - type: textarea
-    id: results
+    id: actual
     attributes:
-      label: Hasil yang muncul dan yang diharapkan
-      description: Jelaskan apa yang Anda lihat dan apa yang seharusnya terjadi.
+      label: Hasil yang muncul
+      description: Jelaskan gejala dan sertakan pesan kesalahan jika ada.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Hasil yang diharapkan
+      description: Jelaskan apa yang seharusnya terjadi setelah langkah di atas.
     validations:
       required: true
 
@@ -26,7 +40,7 @@ body:
     attributes:
       label: Versi SolderLink dan Windows
       description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
-      placeholder: SolderLink 0.1.1, Windows 11 24H2
+      placeholder: Contoh SolderLink 0.1.1 di Windows 11 24H2
     validations:
       required: true
 
@@ -40,6 +54,8 @@ body:
         - Pembaruan firmware stasiun
         - Instalasi atau pembaruan aplikasi
         - Tampilan atau lainnya
+    validations:
+      required: true
 
   - type: textarea
     id: diagnostics
@@ -48,3 +64,4 @@ body:
       description: >-
         Untuk Live USB, sertakan build firmware, nomor port COM, dan pesan Diagnostics yang relevan.
         Untuk pembaruan firmware, sertakan tahap terakhir dan pesan yang ditampilkan aplikasi.
+        Samarkan nomor seri dan data pribadi sebelum melampirkan log atau tangkapan layar.

@@ -19,40 +19,67 @@ export interface TelemetrySample {
 
 export type TelemetrySource = 'mock' | 'usb';
 
+export interface UsbIdentity {
+  vid: number;
+  pid: number;
+  serialNumber: string;
+}
+
 export interface UsbPort {
   portName: string;
   deviceName: string | null;
+  identity: UsbIdentity | null;
+  stationCandidate: boolean;
 }
+
+export type UsbTarget = { kind: 'port'; portName: string } | { kind: 'station'; identity: UsbIdentity };
 
 export type UsbOperatingMode = 'bootSafe' | 'selfTest' | 'disabled' | 'run' | 'sleep' | 'fault';
 
+export interface UsbRuntimeStatus {
+  profile?: 'OFF' | 'BENCH' | null;
+  session?: 'OFF' | 'IDLE' | 'RUN' | 'SLEEP' | 'FAULT' | 'LOCKED' | null;
+  heatAllowed?: boolean | null;
+}
+
 export interface UsbUiTelemetry {
-  setpointC: number;
-  actualTempC: number | null;
-  standbyState: boolean | null;
-  standbyTimeSec: number;
-  standbyTempC: number;
-  buzzerState: boolean;
-  powerMode: boolean;
-  tipCondition: number | null;
-  memory: [number, number, number, number, number];
-  condition: number;
-  stateText: string;
-  dutyPercent: number | null;
+  setpointC?: number | null;
+  actualTempC?: number | null;
+  standbyState?: boolean | null;
+  standbyTimeSec?: number | null;
+  standbyTempC?: number | null;
+  buzzerState?: boolean | null;
+  powerMode?: boolean | null;
+  tipCondition?: number | null;
+  memory?: ReadonlyArray<number | null> | null;
+  condition?: number | null;
+  stateText?: string | null;
+  dutyPercent?: number | null;
 }
 
 export interface UsbTelemetryEvent {
   timestampMs: number;
   state: 'waiting' | 'live' | 'stale' | 'reconnecting' | 'disconnected';
   mode: UsbOperatingMode | null;
+  runtime?: UsbRuntimeStatus;
   tipTemperatureC: number | null;
   heaterDutyPercent: number | null;
   pa0Mean: number | null;
-  supplyEstimateVolts: number | null;
+  supplyEstimateVolts?: number | null;
   ntcEstimateC: number | null;
-  ui: UsbUiTelemetry | null;
+  ui?: UsbUiTelemetry | null;
   error: string | null;
+  portName?: string;
+  station?: UsbIdentity;
+  stationSerialSaved?: boolean;
 }
+
+export interface UsbDeviceInfo {
+  model?: 'T210' | 'T115' | 'T245' | 'T12' | null;
+  firmware?: string | null;
+}
+
+export type UsbMonitorEvent = UsbTelemetryEvent | { deviceInfo: UsbDeviceInfo };
 
 export type PlotSample = Omit<TelemetrySample, 'state'> & {
   state: DeviceState | null;
@@ -66,8 +93,8 @@ export interface UsbTelemetrySubscription {
   setAutoReconnect: (enabled: boolean) => Promise<void>;
 }
 
-export function hasReading(value: number | null): value is number {
-  return value !== null && Number.isFinite(value);
+export function hasReading(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
 export function subscribeToMockTelemetry(
@@ -105,14 +132,36 @@ export function formatUsbPort(port: UsbPort): string {
   return port.deviceName ? `${port.portName} · ${port.deviceName}` : port.portName;
 }
 
+export function sameUsbIdentity(first: UsbIdentity | null | undefined, second: UsbIdentity | undefined): boolean {
+  return !!first && !!second && first.vid === second.vid && first.pid === second.pid &&
+    first.serialNumber === second.serialNumber;
+}
+
+export function preferredUsbPort(
+  ports: UsbPort[],
+  previous: UsbPort | undefined,
+  remembered: UsbIdentity | undefined,
+): string {
+  const current = ports.find((port) => port.portName === previous?.portName);
+  if (current && previous && !sameUsbIdentity(previous.identity, remembered) &&
+      (!previous.identity || sameUsbIdentity(current.identity, previous.identity))) return current.portName;
+
+  const matches = ports.filter((port) => sameUsbIdentity(port.identity, remembered));
+  if (matches.length > 0) return matches.length === 1 ? matches[0].portName : '';
+
+  const candidates = ports.filter((port) => port.stationCandidate);
+  if (candidates.length === 1) return candidates[0].portName;
+  return ports.length === 1 ? ports[0].portName : '';
+}
+
 export function connectUsbTelemetry(
-  portName: string,
+  target: UsbTarget,
   autoReconnect: boolean,
-  onSample: (event: UsbTelemetryEvent) => void,
+  onMessage: (event: UsbMonitorEvent) => void,
 ): UsbTelemetrySubscription {
   const subscriptionId = crypto.randomUUID();
-  const onEvent = new Channel<UsbTelemetryEvent>(onSample);
-  const opened = invoke<void>('connect_usb_telemetry', { subscriptionId, portName, autoReconnect, onEvent });
+  const onEvent = new Channel<UsbMonitorEvent>(onMessage);
+  const opened = invoke<void>('connect_usb_telemetry', { subscriptionId, target, autoReconnect, onEvent });
 
   return {
     opened,

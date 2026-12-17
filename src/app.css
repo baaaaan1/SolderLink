@@ -1,6 +1,22 @@
 /* Hallmark · v2.0.0 · shape: app screen · genre: modern-minimal · theme: Console · console: graphite · deal: 2/3 · signature: shared-time telemetry trace · data: sample */
 /* Temperature and heater duty share a time axis, with separate scales. */
 
+@font-face {
+  font-family: 'Roboto';
+  src: url('./fonts/roboto-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('./fonts/roboto-mono-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --surface-app: oklch(17% 0.009 250);
@@ -18,6 +34,7 @@
   --accent-primary: #92c5ff;
   --focus-ring: var(--accent-primary);
   --status-connected: #74dbad;
+  --status-warning: #e8bd73;
   --status-fault: #ff939d;
   --condition-sleep: #8fc3ff;
   --condition-standby: #f5d75b;
@@ -31,8 +48,8 @@
   --chart-heater-duty: #e9ab42;
   --shadow-panel: 0 2px 8px rgb(0 0 0 / 14%);
   --shadow-floating: 0 8px 24px rgb(0 0 0 / 32%);
-  --font-body: 'Segoe UI', system-ui, sans-serif;
-  --font-measured: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --font-body: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+  --font-measured: 'Roboto Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
   --radius-panel: 10px;
   --radius-control: 6px;
   --motion-fast: 140ms;
@@ -56,6 +73,7 @@
   --border-divider: #e1e8f1;
   --accent-primary: #174c9f;
   --status-connected: #146447;
+  --status-warning: #825410;
   --status-fault: #a72135;
   --condition-sleep: #3378be;
   --condition-standby: #8a6900;
@@ -129,14 +147,16 @@ button { font: inherit; cursor: pointer; }
 
 .firmware-workspace {
   --gutter: clamp(8px, 1.5vw, 24px);
-  width: min(100%, 1068px);
-  padding-block: 16px;
+  padding-block: clamp(8px, 2vh, 24px);
 }
 
 .monitor-workspace {
   --gutter: clamp(16px, 1.5vw, 24px);
-  --monitor-inset: 20px;
-  --monitor-spacing: 16px;
+  --monitor-inset: clamp(8px, calc(3vw - 5px), 16px);
+  --monitor-spacing: 14px;
+  --monitor-label-size: 13px;
+  --monitor-control-height: 30px;
+  --monitor-plot-border: color-mix(in oklab, var(--border-default) 76%, var(--surface-panel));
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -159,19 +179,21 @@ button { font: inherit; cursor: pointer; }
   border: 1px solid var(--border-default);
   border-radius: var(--radius-panel);
   background: var(--surface-panel);
-  box-shadow: var(--shadow-panel);
 }
 
 .connection-meta {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   flex: none;
   align-items: center;
-  gap: 8px;
+  column-gap: 10px;
   padding: 8px var(--monitor-inset);
   border-bottom: 1px solid var(--border-divider);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--monitor-label-size);
 }
+
+.monitor-source, .monitor-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 .source-label {
   display: inline-flex;
@@ -184,37 +206,63 @@ button { font: inherit; cursor: pointer; }
 }
 
 .source-label svg { color: var(--accent-primary); }
-.connection { min-width: 0; overflow-wrap: anywhere; }
+.connection {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.connection::before {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  align-self: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.connection:not([data-state='disconnected'])::before { background-color: currentColor; }
 .connection:is([data-state='connected'], [data-state='live']) { color: var(--status-connected); }
-.connection:is([data-state='stale'], [data-state='reconnecting']) { color: var(--accent-primary); }
-.connection:is([data-state='disconnected'], [data-state='error']) { color: var(--status-fault); }
+.connection:is([data-state='waiting'], [data-state='reconnecting']) { color: var(--accent-primary); }
+.connection[data-state='stale'] { color: var(--status-warning); }
+.connection[data-state='error'] { color: var(--status-fault); }
 
 .diagnostics-toggle, .pause-button {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 0;
+  gap: 6px;
+  min-height: var(--monitor-control-height);
+  padding: 0 10px;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
-  box-shadow: inset 0 0 0 1px var(--border-default);
-  background: transparent;
+  background: var(--surface-app);
   color: var(--text-primary);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.diagnostics-toggle { position: relative; margin-inline-start: auto; }
+.diagnostics-toggle { position: relative; }
 .diagnostics-toggle > svg { color: var(--accent-primary); }
-.diagnostics-toggle:hover, .pause-button:hover:not(:disabled) { background: var(--surface-hover); }
 .diagnostics-toggle[aria-expanded='true'], .pause-button[data-paused='true'] {
-  box-shadow: inset 0 0 0 1px var(--accent-primary);
+  border-color: var(--accent-primary);
   background: var(--surface-selected);
   color: var(--accent-primary);
 }
-.pause-button:disabled { opacity: 0.55; cursor: default; }
+.diagnostics-toggle:hover, .pause-button:hover:not(:disabled) {
+  border-color: var(--focus-ring);
+  background: var(--surface-hover);
+}
+.diagnostics-toggle:active, .pause-button:active:not(:disabled) { background: var(--surface-selected); }
+.pause-button:disabled {
+  border-color: var(--border-divider);
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.7;
+  cursor: default;
+}
 .diagnostics-indicator {
   position: absolute;
   inset: 2px 2px auto auto;
@@ -225,11 +273,13 @@ button { font: inherit; cursor: pointer; }
 }
 
 .readings {
-  --reading-size: 29px;
+  --reading-size: clamp(21px, calc(11px + 2.05vw), 34px);
+  --actual-size: clamp(25px, calc(13px + 2.8vw), 44px);
+  --mode-size: clamp(14px, calc(8px + 1.35vw), 23px);
   display: grid;
   grid-area: readings;
   grid-template-rows: auto auto;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr);
   grid-auto-flow: column;
   border-bottom: 1px solid var(--border-divider);
 }
@@ -239,17 +289,20 @@ button { font: inherit; cursor: pointer; }
   grid-row: span 2;
   grid-template-rows: subgrid;
   min-width: 0;
-  padding: 16px var(--monitor-inset);
+  padding: 13px var(--monitor-inset) 14px;
 }
-.reading + .reading { border-left: 1px solid var(--border-divider); }
+.reading + .reading { border-inline-start: 1px solid var(--border-divider); }
+.tip-reading { background: color-mix(in oklab, var(--chart-primary) 7%, var(--surface-panel)); }
 
 .reading dt {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--monitor-label-size);
+  font-weight: 600;
 }
+.reading dt svg, .mode-reading dd svg { flex: none; }
 
 .tip-reading dt svg { color: var(--chart-primary); }
 .reading[data-series='heater'] dt svg { color: var(--chart-heater-duty); }
@@ -257,27 +310,33 @@ button { font: inherit; cursor: pointer; }
 
 .reading dd {
   align-self: baseline;
-  margin-top: 4px;
-  line-height: 1.25;
-  overflow-wrap: break-word;
+  margin-top: 3px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-.reading-value, .diagnostics-readings dd {
+.reading-value, .diagnostics-readings .measurement {
   font-family: var(--font-measured);
   font-variant-numeric: tabular-nums;
 }
 
-.reading-value { font-size: var(--reading-size); }
-.tip-reading .reading-value { font-size: calc(var(--reading-size) + 2px); font-weight: 700; }
-.reading-value.unavailable { color: var(--text-muted); }
-.unit { color: var(--text-muted); font-size: 14px; }
+.reading-value {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(4px, 0.5vw, 6px);
+  font-size: var(--reading-size);
+  font-weight: 600;
+}
+.tip-reading .reading-value { font-size: var(--actual-size); font-weight: 700; }
+.reading dd.unavailable { color: var(--text-muted); }
+.unit { color: var(--text-muted); font: 500 max(11px, 0.46em)/1 var(--font-body); }
 
 .mode-reading dd {
   display: flex;
   align-items: center;
   gap: 5px;
   font-weight: 600;
-  font-size: 20px;
+  font-size: var(--mode-size);
 }
 .mode-reading.fault dd { color: var(--status-fault); }
 .mode-reading [data-condition='8'] svg { color: var(--condition-sleep); }
@@ -298,11 +357,13 @@ button { font: inherit; cursor: pointer; }
 
 .monitor-content:has(> .diagnostics:not([hidden])) {
   grid-template:
-    'readings diagnostics' auto
-    'chart diagnostics' minmax(0, 1fr) / minmax(0, 1fr) clamp(156px, 34vw, 240px);
+    'readings readings' auto
+    'chart diagnostics' minmax(0, 1fr) / minmax(0, 1fr) clamp(268px, 34vw, 380px);
+  column-gap: var(--monitor-spacing);
 }
 
 .chart {
+  --monitor-grid-opacity: 0.78;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -310,10 +371,12 @@ button { font: inherit; cursor: pointer; }
   min-height: 0;
   margin: var(--monitor-spacing) var(--monitor-inset);
   background: var(--surface-chart);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-control);
-  padding: 12px 8px 8px;
+  border: 1px solid var(--monitor-plot-border);
+  border-radius: 8px;
+  padding: 4px 8px 5px;
 }
+.chart[data-empty='true'] { --monitor-grid-opacity: 0.43; }
+.monitor-content:has(> .diagnostics:not([hidden])) > .chart { margin-inline-end: 0; }
 
 .chart > [role='img'] {
   position: relative;
@@ -330,22 +393,32 @@ button { font: inherit; cursor: pointer; }
   font-size: 11px;
 }
 
+.chart-state { color: var(--text-muted); font-size: 13px; }
+
 .chart-empty {
   position: absolute;
-  top: 43%;
+  top: 52%;
   left: 50%;
   translate: -50% -50%;
   width: max-content;
-  max-width: calc(100% - 96px);
-  padding: 8px 12px;
-  background: var(--surface-chart);
-  color: var(--text-muted);
+  max-width: min(42ch, calc(100% - 84px));
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-panel);
   text-align: center;
-  border-radius: 4px;
+  text-wrap: balance;
+}
+
+.chart-notice {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-divider);
 }
 
 .diagnostics {
-  --diagnostics-inset: 10px;
+  --diagnostics-inset: 14px;
+  --diagnostics-group-spacing: 8px;
+  container: diagnostics / inline-size;
   display: flex;
   flex-direction: column;
   grid-area: diagnostics;
@@ -353,10 +426,11 @@ button { font: inherit; cursor: pointer; }
   min-height: 0;
   margin-block: var(--monitor-spacing);
   margin-inline-end: var(--monitor-inset);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--monitor-plot-border);
+  border-radius: 8px;
   background: var(--surface-app);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.35;
 }
 
 .diagnostics[hidden] { display: none; }
@@ -366,7 +440,7 @@ button { font: inherit; cursor: pointer; }
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 7px var(--diagnostics-inset);
+  padding: 8px var(--diagnostics-inset);
   border-bottom: 1px solid var(--border-divider);
   font-size: inherit;
   font-weight: 600;
@@ -375,91 +449,131 @@ button { font: inherit; cursor: pointer; }
 .diagnostics-heading svg { color: var(--accent-primary); }
 
 .diagnostics-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--diagnostics-inset);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: var(--diagnostics-inset);
+  scrollbar-color: var(--border-default) transparent;
+  scrollbar-gutter: stable;
+  padding-inline: var(--diagnostics-inset);
 }
 
 .diagnostics-body:focus-visible { outline-offset: -3px; }
 
 .diagnostics-group {
-  flex: none;
   min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border-divider);
-  border-radius: var(--radius-control);
-  background: var(--surface-panel);
+  padding-block: var(--diagnostics-group-spacing);
 }
+.diagnostics-group + .diagnostics-group { border-top: 1px solid var(--border-divider); }
 
 .diagnostics-group-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   color: var(--text-primary);
-  font-size: inherit;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.diagnostics-group-title svg { color: var(--accent-primary); }
+.diagnostics-group-title svg { flex: none; color: var(--accent-primary); }
 
 .diagnostics-readings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
   gap: 6px 12px;
 }
 
 .diagnostics-readings > div {
   display: grid;
-  align-content: start;
-  gap: 1px;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
-.diagnostics-readings > :only-child { grid-column: 1 / -1; }
 
 .diagnostics-readings dt, .diagnostics .unit {
   color: var(--text-muted);
   font-size: 12px;
 }
 
+.diagnostics-readings dd {
+  min-width: 0;
+  font-weight: 600;
+}
+
 .diagnostics-error {
+  grid-column: 1 / -1;
   color: var(--status-fault);
+  margin-top: var(--diagnostics-group-spacing);
   padding: 6px 8px;
-  border-inline-start: 2px solid currentColor;
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-control);
   background: var(--surface-panel);
   overflow-wrap: anywhere;
 }
 
+.diagnostics-error strong { display: block; }
+
+@container diagnostics (width < 260px) {
+  .diagnostics-body { padding-inline: 10px; }
+  .diagnostics-heading { padding-inline: 10px; }
+
+  .diagnostics-readings { grid-template-columns: minmax(0, 1fr); }
+  .diagnostics-readings > div {
+    grid-row: auto;
+    grid-template: auto / minmax(0, 1fr) fit-content(48%);
+    align-items: baseline;
+    column-gap: 8px;
+  }
+
+  .diagnostics-readings dd { text-align: end; }
+}
+
+@container diagnostics (width >= 540px) {
+  .diagnostics-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diagnostics-group + .diagnostics-group:nth-of-type(2) { border-top: 0; }
+}
+
+@media (width < 760px) and (height > 400px) {
+  .monitor-content:has(> .diagnostics:not([hidden])) {
+    grid-template:
+      'readings' auto
+      'chart' minmax(126px, 4fr)
+      'diagnostics' minmax(0, 5fr) / minmax(0, 1fr);
+    row-gap: var(--monitor-spacing);
+  }
+
+  .monitor-content:has(> .diagnostics:not([hidden])) > .chart {
+    margin-block: 0;
+    margin-inline-end: var(--monitor-inset);
+  }
+
+  .monitor-content:has(> .diagnostics:not([hidden])) > .chart > [role='img'] { min-height: 0; }
+  .diagnostics { margin-block-start: 0; margin-inline: var(--monitor-inset); }
+}
+
+@media (width < 760px) and (height <= 400px) {
+  .monitor-content:has(> .diagnostics:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(192px, 42vw, 268px);
+  }
+}
+
 @media (min-width: 1100px) and (height > 540px) {
   .monitor-workspace {
-    --monitor-inset: clamp(20px, 1.4vw, 26px);
-    --monitor-label-size: clamp(14px, 0.85vw, 16px);
+    --monitor-inset: 20px;
+    --monitor-spacing: 16px;
+    --monitor-label-size: 14px;
+    --monitor-control-height: 32px;
   }
 
-  .connection-meta, .reading dt, .diagnostics { font-size: var(--monitor-label-size); }
-
-  .diagnostics-toggle, .pause-button {
-    gap: 6px;
-    min-height: clamp(30px, 1.9vw, 36px);
-    padding-inline: 10px;
-  }
-
-  .readings { --reading-size: clamp(32px, min(2.25vw, 5vh), 43px); }
-  .reading { padding-block: clamp(16px, min(1.2vw, 2vh), 21px); }
-  .reading .unit { font-size: clamp(15px, 1vw, 19px); }
-  .tip-reading .reading-value { font-size: clamp(38px, min(2.8vw, 5.5vh), 54px); }
-  .mode-reading dd { font-size: clamp(22px, 1.45vw, 28px); }
-
-  .chart canvas { font-size: clamp(12px, 0.74vw, 14px); }
-
-  .diagnostics { --diagnostics-inset: 12px; }
-  .diagnostics-readings dt, .diagnostics .unit { font-size: calc(var(--monitor-label-size) - 1px); }
+  .reading { padding-block: 14px 16px; }
+  .chart canvas { font-size: 12px; }
 }
 
 .app-dialog {
@@ -491,54 +605,42 @@ button { font: inherit; cursor: pointer; }
   }
 
   .menu-panel,
-  .instrument,
   .app-dialog[open] {
     animation: panel-enter var(--motion-fast) ease-out;
+  }
+
+  @keyframes diagnostics-enter {
+    from { clip-path: inset(0 0 0 6px round 8px); opacity: 0.78; transform: translateX(4px); }
+    to { clip-path: inset(0 round 8px); opacity: 1; transform: translateX(0); }
+  }
+
+  .diagnostics:not([hidden]) { animation: diagnostics-enter 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .diagnostics-toggle, .pause-button {
+    transition: background-color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out;
   }
 }
 
 @media (width < 640px) {
   .shell { --gutter: 8px; }
-  .monitor-workspace { --monitor-inset: 8px; }
-  .readings { --reading-size: 21px; }
-  .reading .unit { font-size: 11px; }
-  .mode-reading dd { font-size: 14px; }
-}
-
-@media (width < 700px) {
-  .monitor-content:has(> .diagnostics:not([hidden])) {
-    grid-template-areas: 'readings readings' 'chart diagnostics';
-  }
 }
 
 @media (width <= 480px) {
-  .diagnostics-toggle-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .diagnostics-toggle { min-width: 28px; padding-inline: 4px; }
-  .diagnostics { --diagnostics-inset: 6px; }
-  .diagnostics-group { padding-inline: 6px; }
-  .diagnostics-readings { column-gap: 6px; }
+  .monitor-source, .monitor-actions { gap: 6px; }
+  .diagnostics-toggle, .pause-button { padding-inline: 6px; }
+  .diagnostics-toggle > svg { display: none; }
 }
 
 @media (max-height: 540px) {
   .workspace { padding-block: 4px; }
-  .monitor-workspace { --monitor-spacing: 4px; }
-  .monitor-workspace { --monitor-spacing: 4px; }
-  .connection-meta { padding-block: 4px; font-size: 12px; line-height: 1.25; }
-  .diagnostics-toggle, .pause-button { min-height: 24px; }
-  .reading { padding-block: 4px; }
+  .monitor-workspace { --monitor-spacing: 6px; --monitor-label-size: 12px; --monitor-control-height: 26px; }
+  .connection-meta { padding-block: 4px; line-height: 1.25; }
+  .reading { padding-block: 5px; }
   .reading dt { font-size: 11px; line-height: 1.25; }
-  .reading dd { margin-top: 2px; line-height: 1.15; }
-  .readings { --reading-size: 19px; }
-  .mode-reading dd { font-size: 13px; }
+  .reading dd { margin-top: 2px; }
+  .readings { --reading-size: min(25px, calc(16px + 1.2vw)); --actual-size: min(30px, calc(20px + 1.2vw)); --mode-size: min(18px, calc(9px + 1.2vw)); }
   .chart { padding: 2px 4px; }
   .chart > [role='img'] { min-height: 104px; }
-  .chart-empty { padding: 4px 8px; font-size: 12px; }
+  .chart-state { padding: 4px 8px; font-size: 12px; }
+  .diagnostics { font-size: 13px; }
   .diagnostics-heading { padding-block: 5px; }
 }
