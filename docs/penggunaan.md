@@ -1,6 +1,6 @@
 # Panduan penggunaan SolderLink
 
-[← Kembali ke README](../README.md) · [Referensi telemetri USB](telemetri-usb.md)
+[← Indeks dokumentasi](README.md) · [Referensi telemetri USB](telemetri-usb.md)
 
 [Simulasi](#coba-simulasi) · [Koneksi USB](#hubungkan-stasiun-melalui-usb) · [Grafik dan diagnostik](#baca-grafik-dan-diagnostik) · [Tampilan](#atur-tampilan) · [Pembaruan aplikasi](#perbarui-aplikasi) · [Pembaruan firmware](#perbarui-firmware-stasiun)
 
@@ -13,20 +13,21 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 ## Hubungkan stasiun melalui USB
 
 1. Sambungkan stasiun dengan firmware yang mengirim telemetri `main_off_only`. Aktifkan **USB Monitoring** di halaman **General** pada stasiun.
-2. Pilih **Koneksi → Live USB**, lalu pilih port stasiun di **Koneksi → COM Ports**. Aplikasi memilih port secara otomatis jika hanya satu port terdeteksi. Pilih **Segarkan** untuk memperbarui daftar port.
-3. Pilih **Koneksi → Sambungkan** dan buka **Monitor**. Indikator berubah dari **Menunggu Data** ke **Terhubung** setelah frame valid diterima. Jika koneksi bermasalah, buka **Diagnostics** dan periksa **USB Error**.
+2. Pilih **Koneksi → Live USB**, lalu pilih port stasiun di **Koneksi → COM Ports**. Jika stasiun sudah dikenal, aplikasi memilih portnya saat tersedia. Pada koneksi pertama, aplikasi memilih port secara otomatis jika hanya satu port terdeteksi. Pilih **Segarkan** untuk memperbarui daftar port.
+3. Pilih **Koneksi → Sambungkan** dan buka **Monitor**. Setelah menerima frame valid, aplikasi mengingat unit yang memiliki serial USB. Jika firmware mengirim identitas, status menampilkan modelnya, misalnya **Terhubung · T210 · COM4**. Firmware lama tetap bisa terhubung dengan status **Model belum dikenal**. Jika koneksi bermasalah, periksa **USB Error** di **Diagnostics**.
 
 ### Sambungkan kembali
 
 - Setelah memasang ulang kabel, pilih **Segarkan**, periksa nomor COM, lalu pilih **Sambungkan**.
-- Untuk menyambung kembali secara otomatis ke nomor COM yang sama, aktifkan **Koneksi → Sambung Ulang Otomatis**. Opsi ini nonaktif secara bawaan dan pilihannya tersimpan.
+- Aktifkan **Koneksi → Sambung Ulang Otomatis** agar Live USB mencari unit tersimpan saat aplikasi dibuka atau setelah kabel terlepas. Aplikasi mencari VID, PID, dan serial USB yang sama meskipun nomor COM berubah. Untuk perangkat tanpa serial USB, sesi aktif mencoba kembali port COM semula. Opsi ini nonaktif secara bawaan dan pilihannya tersimpan.
 - Pilih **Putuskan Koneksi** sebelum mengganti port atau untuk menghentikan percobaan sambung ulang.
 
 ## Baca grafik dan diagnostik
 
 - Grafik **Actual**, **Setpoint**, dan **Power** menampilkan hingga 120 detik pada sumbu waktu yang sama. Pilih **Jeda** untuk membekukan grafik dan angka pembacaan. Status koneksi dan perekaman tetap berjalan, termasuk saat tab **Firmware** terbuka. Pilih **Lanjutkan** untuk kembali ke data terbaru.
-- Buka **Diagnostics** dari tombol di sebelah **Jeda**. Panel di sisi kanan dapat digulir sendiri. Aplikasi melebarkan jendela kecil jika ruang layar cukup. Saat panel ditutup, lebar awal dipulihkan jika Anda belum mengubahnya.
-- Pada **Mock**, grup **Capture** menampilkan durasi riwayat dan laju sampel. Pada **Live USB**, panel dapat menampilkan estimasi tegangan suplai. Frame pasangan `t210_ui` menyediakan pembacaan Nextion dan informasi baca-saja seperti pengaturan standby, buzzer, mode daya, dan memori M1–M5.
+- Buka **Diagnostics** dari tombol di sebelah **Jeda**. Pada ukuran **Ringkas**, panel tampil di bawah grafik. Pada ukuran **Mini**, **Bawaan**, dan **Besar**, panel tampil di sisi kanan. Membuka atau menutup panel mempertahankan ukuran jendela.
+- Jika isi panel melebihi ruang yang tersedia, gulir di dalam panel. Dengan keyboard, gunakan **Tab** untuk memfokuskan isi **Diagnostics**, lalu gunakan tombol panah untuk menggulir.
+- Pada **Mock**, grup **Capture** menampilkan durasi riwayat dan laju sampel. Pada **Live USB**, panel dapat menampilkan estimasi tegangan suplai. Frame pasangan `t210_ui` menyediakan pembacaan **Power** dan informasi baca-saja seperti pengaturan standby, buzzer, mode daya, dan memori M1–M5.
 - Pembacaan yang belum tersedia tampil sebagai `—`. Grafik menampilkan celah saat sampel hilang atau kedaluwarsa. Lihat sumber pengukuran dan format yang didukung di [referensi telemetri USB](telemetri-usb.md).
 
 ## Atur tampilan
@@ -45,10 +46,21 @@ Saat beralih dari T210 Link ke SolderLink, Windows mencatat keduanya sebagai ins
 
 ## Perbarui firmware stasiun
 
-Gunakan stasiun dengan bootloader USB T210 yang kompatibel dan paket firmware `.t210` untuk stasiun tersebut. Dalam mode **USB serial**, aplikasi menunggu konfirmasi bahwa pemanas sudah mati sebelum melanjutkan ke bootloader.
+Gunakan bootloader USB T210 v3 dan paket `.t210` v3 bertanda tangan Ed25519. Ambil kunci publik rilis resmi dalam format mentah 32 byte, lalu simpan sebagai `%LOCALAPPDATA%\id.abtoolkit.t210-link\t210-public.key`. Kunci harus sesuai dengan kunci yang tertanam di bootloader. Aplikasi menghentikan pembaruan jika kunci belum tersedia atau tanda tangan, panjang, maupun SHA-512 citra gagal diverifikasi.
+
+Di repositori T210-High-End, `pio run -e t210_usb_app` menghasilkan `firmware.bin`. Tim rilis mengemas dan menandatangani citra itu dengan `scripts/usb_update.py sign` sesuai `wiki/usb-update.md`. Kunci privat tetap di sistem rilis. Pilih paket `.t210` hasil penandatanganan di SolderLink. Jika file `.bin` dipilih, panel menjelaskan bahwa citra tersebut perlu dikemas dan ditandatangani terlebih dahulu.
+
+Migrasi dari bootloader v1 atau v2 memerlukan pemasangan ulang satu kali melalui ST-Link. Gunakan HEX gabungan bootloader dan aplikasi v3 sesuai `wiki/usb-update.md` di repositori T210-High-End. Setelah itu, pembaruan berikutnya bisa dilakukan lewat USB.
 
 1. Buka tab **Firmware** dan pilih **Pilih .t210**.
-2. Pilih mode **USB serial**, pilih port COM stasiun, lalu pilih **Pasang Firmware**. Monitor melepas koneksi saat proses dimulai.
-3. Biarkan USB tetap tersambung hingga **Firmware terverifikasi**. Aplikasi mengonfirmasi versi setelah stasiun tersambung kembali. Tahan tombol **OK** pada stasiun untuk mengaktifkan pemanas kembali.
+2. Pilih mode **USB serial**, pilih port COM stasiun, lalu pilih **Pasang Firmware**. Setelah paket lolos pemeriksaan, monitor melepas koneksi dan aplikasi memeriksa protokol serta versi firmware stasiun.
+3. Saat diminta konfirmasi, lepas tombol **ATAS** minimal 100 ms, tahan minimal satu detik, lalu lepaskan lagi dalam 30 detik. Tombol **BAWAH** membatalkan. SolderLink mengirim ACK setelah stasiun mengonfirmasi pemanas OFF, lalu menunggu bootloader HID dengan nomor seri yang sama.
+4. Biarkan USB tetap tersambung hingga **Firmware terverifikasi**. Setelah stasiun kembali ke CDC, aplikasi mengonfirmasi versi firmware dan status `rearm=1`, lalu membuka kembali monitor jika sumbernya **Live USB**. Tahan lalu lepaskan tombol **OK** pada stasiun untuk mengaktifkan pemanas kembali. Jika persetujuan dibatalkan atau kedaluwarsa, konfirmasi **OK** juga diperlukan untuk membuka kunci pemanas.
 
-Jika pembaruan terputus dan stasiun masih berada dalam mode bootloader, pilih **Pemulihan USB**, masukkan nomor seri USB stasiun, lalu pilih **Pasang lewat Pemulihan** dengan paket yang sesuai.
+Jika pembaruan terputus dan stasiun masih berada dalam bootloader HID v3, pilih **Pemulihan USB**. Jika aplikasi stasiun masih bisa berjalan dan diperlukan masuk ke HID secara manual, tahan **OK** saat menyalakan stasiun dan lepaskan setelah perangkat masuk HID. Pilih nomor seri stasiun dari daftar **Nomor seri USB tersimpan** atau ketik secara manual, lalu pilih **Pasang lewat Pemulihan** dengan paket v3 yang sesuai.
+
+Bootloader mengizinkan pemasangan ulang versi yang sama dan menolak versi di bawah batas jurnal. Jurnal yang tidak valid atau sudah penuh saat perlu menaikkan versi memerlukan servis melalui ST-Link.
+
+Jika aplikasi gagal menyimpan nomor seri saat memeriksa pembaruan, gunakan **Salin nomor seri** untuk mencatatnya sebelum memilih untuk mencoba simpan lagi atau melanjutkan pemasangan.
+
+Salinan lokal juga bisa dibuka dari bilah alamat File Explorer dengan menempel `%LOCALAPPDATA%\id.abtoolkit.t210-link\station-usb-serials.txt`. File ini berisi satu nomor seri USB unik per baris. Aplikasi mencatatnya setelah menerima laporan Live USB yang valid atau saat mengenali stasiun pada alur pembaruan firmware.

@@ -1,10 +1,20 @@
 # Format telemetri Live USB
 
-[← Kembali ke README](../README.md) · [Panduan penggunaan](penggunaan.md#hubungkan-stasiun-melalui-usb) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
+[← Indeks dokumentasi](README.md) · [Panduan penggunaan](penggunaan.md#hubungkan-stasiun-melalui-usb) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
 
-[Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
+[Identitas stasiun](#identitas-stasiun) · [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
 
 SolderLink membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Firmware `main_off_only` mengirim satu frame teks ASCII per baris saat DTR aktif, dengan interval nominal **200 ms**. Ikuti nama, kapitalisasi, dan urutan token pada contoh. Pisahkan token dengan spasi dan akhiri setiap frame dengan `\r\n` atau `\n`. Parser menerima hingga **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Pengiriman di firmware](https://github.com/baaaaan1/T210-High-End/blob/f7fbac0/src/core/app_measurements.cpp#L133) · [Parser Live USB](../src-tauri/src/usb_frame.rs).
+
+## Identitas stasiun
+
+Firmware dapat mengirim baris ASCII berikut dengan akhiran `\r\n` saat DTR aktif dan mengulanginya sekitar sekali per detik.
+
+```text
+device_info model=T210 protocol=1 fw=t210_full_tuning_ref109
+```
+
+SolderLink menerima model `T210`, `T115`, `T245`, dan `T12` dengan versi format `protocol=1`. Kolom `fw` opsional dan berisi satu token ID firmware. Pesan identitas berlaku untuk koneksi USB yang sedang terbuka. Status dan grafik tetap mengikuti frame telemetri. Firmware lama yang belum mengirim identitas tetap dapat mengirim format telemetri yang didukung.
 
 ## Contoh frame
 
@@ -73,14 +83,14 @@ Aplikasi memasangkan `t210_ui` dengan `main_off_only` jika `frame` dan `snapshot
 
 - **Setpoint** adalah suhu yang dipilih pengguna dalam °C. Target efektif saat standby dapat berbeda.
 - **Status** memakai ID ikon `condition`. ID `8` tampil sebagai **Sleep**, `9` **Standby**, `10` **Locked**, `11` **Heatup**, `12` **Cooling**, dan `13` **Stable**. ID lain tampil sebagai angka.
-- **Standby State** di **Diagnostics** menampilkan pengaturan standby dari `standby_state`. Nilai `0` tampil sebagai **Off**, `1` sebagai **On**, dan firmware yang belum mengirim kolom ini menampilkan `—`. Ketika perangkat sedang standby, **Status** menampilkan **Standby** dari `condition=9`.
+- **Standby State** di **Diagnostics** menampilkan pengaturan standby dari `standby_state`. Nilai `0` tampil sebagai **Off** dan `1` sebagai **On**. Ketika perangkat sedang standby, **Status** menampilkan **Standby** dari `condition=9`.
 - **Actual** memakai nilai `actual_temp` yang ditampilkan Nextion. Jika nilai itu tidak tersedia, Monitor memakai `TEMP_C` jika tersedia. `N/A` dan `OVR` menandakan pembacaan Nextion tidak tersedia.
 - **Power** menampilkan duty pemanas dalam persen. Angka dan grafik memakai nilai `DUTY %=` jika tersedia atau indikator Nextion sebagai cadangan. Indikator Nextion relatif terhadap batas pulsa yang berlaku. Saat `DUTY %=` tersedia, indikator itu ditampilkan di **Diagnostics** sebagai **Power (Nextion)**.
-- **Diagnostics** menampilkan **System Condition** dari `stateText`, pengaturan standby, **Buzzer Sound**, mode daya, serta memori M1–M5 sebagai informasi baca-saja.
+- **Diagnostics** menampilkan **System Condition** dari `stateText`, pengaturan standby, **Buzzer Sound**, mode daya, serta memori M1–M5 sebagai informasi baca-saja. Label dan grup tanpa nilai disembunyikan. Misalnya, firmware lama yang belum mengirim `standby_state` tetap dapat menampilkan waktu dan suhu standby.
 
 ## Kapan data muncul di Monitor
 
 - **Terhubung** (**Connected**) muncul setelah frame lengkap dengan `init=OK`, `fresh=1`, dan `clock_valid=1`. Pada format lengkap, `pa0_mean` juga harus numerik dan valid. Estimasi suplai dan NTC boleh memakai penanda data kosong sesuai tabel.
 - Frame lengkap dengan `fresh=0`, `clock_valid=0`, atau status `init` selain `OK` membuat pembacaan **Stale** dan membuat celah pada grafik. Pengaturan dan status dari pasangan `t210_ui` tetap dapat ditampilkan. Untuk scan yang belum tersedia, firmware rujukan mengirim `fresh=0`, kanal ADC dan `hc_est_uV` sebagai `NA`, serta `ntc_ref_est_C=N/A`.
 - Parser menerima `MODE=BOOT SAFE` dan `MODE=SELF TEST`, serta memeriksa urutan kolom sampai `F` dan `I`. Baris yang terpotong, bertanda `ABORTED`, atau memakai format CSV lama diabaikan.
-- Grafik memberi celah saat jarak antarsampel melebihi **300 ms**. Setelah **1 detik** tanpa frame lengkap, dihitung sejak port dibuka atau laporan terakhir diterima, aplikasi mengosongkan **Status** dan menandai sesi **Stale**. Periksa port COM dan pastikan **USB Monitoring** di halaman **General** stasiun aktif. [Ambang grafik](../src/telemetry.ts#L8) · [Timeout USB](../src-tauri/src/usb_telemetry.rs#L22).
+- Grafik memberi celah saat jarak antarsampel melebihi **300 ms**. Setelah **1 detik** tanpa frame lengkap, dihitung sejak port dibuka atau laporan terakhir diterima, aplikasi mengosongkan **Status** dan menandai sesi **Stale**. Periksa port COM dan pastikan **USB Monitoring** di halaman **General** stasiun aktif. [Ambang grafik](../src/telemetry.ts#L8) · [Ambang data kedaluwarsa](../src-tauri/src/usb_telemetry.rs#L27).

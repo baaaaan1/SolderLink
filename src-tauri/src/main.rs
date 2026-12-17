@@ -2,11 +2,13 @@
 
 mod app_update;
 mod station_firmware;
+mod station_serial_history;
 mod telemetry;
 mod usb_frame;
 mod usb_telemetry;
 mod window_placement;
 
+use station_serial_history::StationSerialHistory;
 use tauri::Manager;
 use telemetry::MockTelemetry;
 use usb_telemetry::UsbTelemetry;
@@ -24,11 +26,10 @@ fn main() {
         .manage(MockTelemetry::default())
         .manage(UsbTelemetry::default())
         .setup(|app| {
+            let local_data_dir = app.path().app_local_data_dir()?;
+            app.manage(StationSerialHistory::new(&local_data_dir));
             if let Some(window) = app.get_webview_window("main") {
-                let path = app
-                    .path()
-                    .app_local_data_dir()?
-                    .join("window-placement.json");
+                let path = local_data_dir.join("window-placement.json");
                 app.manage(window_placement::restore_and_watch(&window, path)?);
             }
             Ok(())
@@ -44,6 +45,8 @@ fn main() {
             usb_telemetry::connect_usb_telemetry,
             usb_telemetry::disconnect_usb_telemetry,
             usb_telemetry::set_usb_auto_reconnect,
+            station_serial_history::list_station_usb_serials,
+            station_firmware::validate_station_firmware,
             station_firmware::update_station_firmware,
             window_placement::resize_window,
             window_placement::resize_window_width

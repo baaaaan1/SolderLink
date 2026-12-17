@@ -1,50 +1,43 @@
 # SolderLink
 
-**SolderLink** adalah aplikasi desktop Windows untuk lini stasiun solder ABToolkit, yang mencakup **T210, T115, T245, dan T12**. **Live USB** saat ini mendukung **T210 High-End**. Pilih **Mock** untuk mencoba monitor tanpa perangkat.
+SolderLink adalah aplikasi desktop Windows untuk memantau dan mendiagnosis stasiun solder ABToolkit. Aplikasi ini ditujukan untuk lini **T210, T115, T245, dan T12**. **Live USB** saat ini mendukung **T210 High-End**.
 
-[![Unduhan Windows](https://img.shields.io/badge/Unduhan-Windows-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/SolderLink/releases)
+[![Unduh untuk Windows x64](https://img.shields.io/badge/Unduh-Windows%20x64-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/SolderLink/releases/latest)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-087E8B?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-C4380B?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/docs/svelte/overview)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/docs/)
-[![Rust](https://img.shields.io/badge/Rust-854D2A?style=flat-square&logo=rust&logoColor=white)](https://doc.rust-lang.org/book/)
+[![Status workflow rilis Windows](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml/badge.svg)](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml)
 
 [📦 Instalasi](#instalasi) · [🔌 Penggunaan](#penggunaan) · [🛠️ Pengembangan](#pengembangan) · [📚 Dokumentasi](#dokumentasi) · [🤝 Kontribusi](#kontribusi)
 
 ## Instalasi
 
-1. Buka [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases) dan pilih rilis yang ingin dipasang.
-2. Di bagian **Assets**, unduh installer **NSIS x64** (`.exe`).
-3. Jalankan installer, lalu buka **SolderLink** dari menu Start.
+1. Buka [rilis terbaru](https://github.com/baaaaan1/SolderLink/releases/latest) atau pilih versi lain dari [daftar rilis](https://github.com/baaaaan1/SolderLink/releases).
+2. Di bagian **Assets**, unduh dan jalankan installer **NSIS x64** (`.exe`).
+3. Buka **SolderLink** dari menu Start. Untuk mengganti bahasa, pilih **View → Language → Bahasa Indonesia**.
 
-Rilis lama `v0.1.1` masih terpasang dengan nama **T210 Link**.
-
-Jika installer SolderLink belum tersedia, ikuti langkah [menjalankan aplikasi dari sumber](#mulai-cepat).
+Jika installer belum tersedia, ikuti [langkah menjalankan aplikasi dari kode sumber](#mulai-cepat). Jika masih memakai T210 Link, lihat [panduan beralih ke SolderLink](docs/penggunaan.md#perbarui-aplikasi).
 
 ## Penggunaan
 
-Untuk menggunakan antarmuka berbahasa Indonesia, pilih **View → Language → Bahasa Indonesia**.
-
-| Tujuan | Langkah awal |
+| Fitur | Langkah awal |
 | --- | --- |
-| Coba monitor tanpa perangkat | Pilih **Koneksi → Mock** untuk melihat simulasi suhu dan daya pemanas. |
-| Pantau stasiun melalui USB | Aktifkan **USB Monitoring** pada stasiun. Pilih **Koneksi → Live USB**, port di **COM Ports**, lalu **Sambungkan**. |
-| Periksa pembacaan dan koneksi | Buka **Diagnostics** dari **Monitor**. Pembacaan yang belum tersedia ditampilkan sebagai `—`. |
-| Perbarui aplikasi desktop | Pada rilis yang mendukung pembaruan aplikasi, pilih **Bantuan → Periksa Update…**. |
-| Perbarui firmware stasiun | Buka **Firmware** jika stasiun memakai bootloader USB T210 yang kompatibel dan Anda memiliki paket `.t210` untuk stasiun tersebut. |
-
-Langkah sambung ulang, pengaturan grafik, dan pemulihan pembaruan stasiun tersedia di [panduan penggunaan](docs/penggunaan.md).
+| **Mock** | Pilih **Koneksi → Mock** untuk mencoba grafik suhu dan daya pemanas tanpa perangkat. |
+| **Live USB** | Aktifkan **USB Monitoring** pada T210 High-End. Pilih **Koneksi → Live USB**, pilih port di **COM Ports**, lalu pilih **Sambungkan**. |
+| **Diagnostics** | Di tab **Monitor**, buka **Diagnostics** untuk melihat metrik stasiun dan pesan koneksi. Panel menyesuaikan tata letak dengan ukuran jendela. [Grafik dan diagnostik](docs/penggunaan.md#baca-grafik-dan-diagnostik) |
+| **Pembaruan aplikasi** | Pada rilis yang mendukung pembaruan otomatis, pilih **Bantuan → Periksa Update…**. [Panduan pembaruan aplikasi](docs/penggunaan.md#perbarui-aplikasi) |
+| **Firmware stasiun** | Siapkan bootloader USB v3, paket `.t210` v3 bertanda tangan, dan kunci publik yang sesuai. [Panduan pembaruan firmware](docs/penggunaan.md#perbarui-firmware-stasiun) |
 
 ## Pengembangan
 
 ### Prasyarat
 
-- Git, npm, dan Node.js **22.12+ dalam seri 22** seperti yang dipakai workflow rilis. Rentang lain yang didukung tercantum di [package.json](package.json).
-- Rust stable dengan toolchain MSVC dan komponen `rustfmt`.
+- Git dan npm dengan Node.js **22.12 atau lebih baru dalam seri 22**, sesuai workflow rilis. [Versi Node.js lain yang didukung](package.json).
+- Rust stabil dengan toolchain MSVC dan komponen `rustfmt`.
 - Microsoft C++ Build Tools dengan workload **Desktop development with C++**, serta Microsoft Edge WebView2 Runtime. [Prasyarat Tauri di Windows](https://v2.tauri.app/start/prerequisites/#windows).
 
 ### Mulai cepat
 
-Jalankan perintah berikut di PowerShell. Jika repositori sudah tersedia, jalankan kedua perintah `npm` dari direktori proyek.
+Jalankan di PowerShell. Jika repositori sudah tersedia, mulai dari `npm ci` di akar proyek.
 
 ```powershell
 git clone https://github.com/baaaaan1/SolderLink.git
@@ -53,31 +46,34 @@ npm ci
 npm run tauri dev
 ```
 
+Sebelum mengajukan perubahan, jalankan [pemeriksaan otomatis](docs/pengujian.md#pemeriksaan-otomatis) yang sesuai.
+
 ### Struktur proyek
 
 | Lokasi | Isi |
 | --- | --- |
-| [`src/`](src/) | Antarmuka Svelte, grafik, dan pilihan bahasa. |
-| [`src-tauri/src/`](src-tauri/src/) | Simulasi, koneksi serial, parser, pengelolaan jendela, serta pembaruan aplikasi dan firmware stasiun. |
-| [`src-tauri/tests/fixtures/`](src-tauri/tests/fixtures/) | Contoh keluaran perangkat untuk tes parser. |
-| [`docs/`](docs/) | Panduan penggunaan, referensi teknis, pengujian, dan rilis. |
+| [`src/`](src/) | Antarmuka Svelte, grafik, aset font, dan pilihan bahasa. |
+| [`src-tauri/`](src-tauri/) | Kode Rust untuk simulasi, koneksi serial, jendela, pembaruan aplikasi, dan pembaruan firmware. |
+| [`src-tauri/tests/fixtures/`](src-tauri/tests/fixtures/) | Cuplikan telemetri untuk tes parser. |
+| [`public/licenses/`](public/licenses/) | Berkas lisensi font yang disertakan dalam build. |
+| [`docs/`](docs/) | Panduan pengguna dan pengembang. |
 | [`.github/`](.github/) | Formulir issue, templat pull request, dan workflow rilis Windows. |
-
-Rust membaca data serial di thread terpisah dan mengirim telemetri ke Svelte melalui Tauri Channels. Lihat [konfigurasi aplikasi](src-tauri/tauri.conf.json) dan [izin jendela utama](src-tauri/capabilities/main-window.json).
 
 ## Dokumentasi
 
-| Panduan | Isi |
-| --- | --- |
-| [📖 Penggunaan](docs/penggunaan.md) | Simulasi, koneksi USB, grafik, dan pembaruan. |
-| [🔌 Telemetri USB](docs/telemetri-usb.md) | Format `main_off_only` dan `t210_ui`, contoh frame, dan aturan pembacaan. |
-| [🧪 Pengujian](docs/pengujian.md) | Perintah pemeriksaan, sumber fixture, dan langkah uji Windows. |
-| [📦 Kompilasi dan rilis Windows](docs/rilis-windows.md) | Build lokal, installer NSIS, dan penerbitan pembaruan melalui GitHub Releases. |
+- 📖 [Panduan penggunaan](docs/penggunaan.md) untuk koneksi stasiun, tampilan, dan pembaruan.
+- 🔌 [Referensi telemetri USB](docs/telemetri-usb.md) untuk format frame dan sumber pengukuran.
+- 🧪 [Panduan pengujian](docs/pengujian.md) untuk tes otomatis dan verifikasi perangkat.
+- 📦 [Panduan kompilasi dan rilis Windows](docs/rilis-windows.md) untuk membuat installer.
+
+[Buka indeks dokumentasi](docs/README.md) untuk tautan ke bagian yang paling sering dipakai.
 
 ## Kontribusi
 
-Cari atau laporkan masalah melalui [GitHub Issues](https://github.com/baaaaan1/SolderLink/issues). Untuk mengajukan perubahan, ikuti [panduan kontribusi](CONTRIBUTING.md).
+- 🐛 Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/SolderLink/issues) atau [buat laporan baru](https://github.com/baaaaan1/SolderLink/issues/new/choose).
+- 🔀 Ikuti [panduan kontribusi](CONTRIBUTING.md) untuk menyiapkan perubahan dan mengajukan pull request.
 
-## Lisensi ikon
+## Lisensi aset
 
-Antarmuka memakai ikon Lucide dari Iconify. Pemberitahuan hak cipta dan lisensi ISC, beserta lisensi MIT untuk ikon turunan Feather, tercantum di [aset ikon lokal](src/icons.svg). [Katalog Iconify](https://icon-sets.iconify.design/lucide/) · [Lisensi Lucide](https://lucide.dev/license/).
+- Ikon Lucide dari Iconify memakai lisensi ISC. Ikon turunan Feather menyertakan lisensi MIT. [Pemberitahuan lisensi ikon](src/icons.svg).
+- Roboto dan Roboto Mono memakai SIL Open Font License 1.1. [Lisensi Roboto](public/licenses/roboto-OFL.txt) · [Lisensi Roboto Mono](public/licenses/roboto-mono-OFL.txt).

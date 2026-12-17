@@ -12,6 +12,7 @@ export type IconName =
   | 'external-link'
   | 'flame'
   | 'flask-conical'
+  | 'folder-open'
   | 'info'
   | 'lock'
   | 'microchip'

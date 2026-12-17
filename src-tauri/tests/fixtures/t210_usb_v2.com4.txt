@@ -1,0 +1,3 @@
+device_info model=T210 protocol=1 fw=bench_ref114
+t210_status v=2 profile=BENCH init=OK frame=49326 fresh=1 hc_est_uV=24388104 ref=RAIL_EST sleep_raw=0 sleep_active=1 sleep_valid=1 snapshot_us=662318198 sample_us=662241948 clock_valid=1 heat_allowed=0 update_lock=0 session=SLEEP sample_output=LOW last_duty_cmd_ppm=15462 service_write=0 COMMISSIONING=0 NTC=UNKNOWN VIN=UNKNOWN F=0 I=0
+t210_ui v=2 frame=49326 snapshot_us=662318198 sample_us=662241948 setpoint=300 actual_temp=33 standby_state=0 standby_time=115 standby_temp=200 buzzer_state=1 power_mode=1 memory=100,200,300,400,450 condition=8 stateText=SLP duty=0

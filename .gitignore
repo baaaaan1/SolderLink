@@ -1,38 +1,43 @@
-# Dependensi dan keluaran kompilasi
+# Dependensi, cache, dan hasil kompilasi
 /node_modules/
 /dist/
 /src-tauri/target/
 /src-tauri/gen/
 *.tsbuildinfo
 
-# Keluaran rilis dan kunci privat pembaruan aplikasi
+# Artefak rilis dan kunci privat pembaruan aplikasi
 /src-tauri/tauri.release.json
 /latest.json
 t210-link.key
 
-# Konfigurasi lokal dan templat variabel lingkungan
+# Konfigurasi lokal
 *.local
+/src-tauri/.cargo/config.toml
+
+# Variabel lingkungan. Simpan templat tanpa rahasia sebagai .env.example.
 .env
 .env.*
 !.env.example
 !.env.*.example
-/src-tauri/.cargo/config.toml
 
-# Log dan rekaman USB lokal
+# Log, rekaman USB lokal, dan salinan data aplikasi
+# Cuplikan untuk pengujian disimpan di src-tauri/tests/fixtures/.
 *.log
 /captures/
-
-# Salinan lokal posisi jendela
 /window-placement.json
 /window-placement.*.tmp
+/station-usb-serials.txt
 
-# Riwayat editor dan metadata lokal
+# Metadata editor dan Windows
 /.history/
-/.hallmark/salt
 Thumbs.db
 Desktop.ini
 
-# Panduan dan skill agen lokal
+# Panduan, skill, hook, dan data agen lokal
 /AGENTS.md
-/.agents/skills/
+/.agent/
+/.agents/
+/.codex/
+/.hallmark/
+/.impeccable/
 /skills-lock.json

@@ -1,43 +1,88 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { label, text }: { label: string; text: string } = $props();
+  let { label, text, children }: {
+    label?: string;
+    text: string;
+    children?: Snippet<[string]>;
+  } = $props();
+
   const id = $props.id();
+  let trigger = $state<HTMLSpanElement>();
+  let tooltip = $state<HTMLSpanElement>();
   let hovered = $state(false);
   let focused = $state(false);
   let dismissed = $state(false);
+  let left = $state(0);
+  let top = $state(0);
+  let above = $state(false);
   const open = $derived((hovered || focused) && !dismissed);
+
+  function position() {
+    if (!trigger || !tooltip) return;
+
+    const margin = 8;
+    const anchor = trigger.getBoundingClientRect();
+    const { width, height } = tooltip.getBoundingClientRect();
+    const viewport = document.documentElement;
+    const spaceBelow = viewport.clientHeight - anchor.bottom;
+    above = height + margin > spaceBelow && anchor.top > spaceBelow;
+    const preferredTop = above ? anchor.top - height : anchor.bottom;
+    left = Math.max(margin, Math.min(anchor.left, viewport.clientWidth - width - margin));
+    top = Math.max(margin, Math.min(preferredTop, viewport.clientHeight - height - margin));
+  }
 </script>
 
-<svelte:window onkeydown={(event) => { if (event.key === 'Escape' && open) dismissed = true; }} />
+<svelte:window
+  onkeydown={open ? (event) => { if (event.key === 'Escape') dismissed = true; } : undefined}
+  onresize={open ? position : undefined}
+  onscroll={open ? position : undefined}
+/>
 
 <span
-  class="help"
+  class={['help', { 'help-icon': !children }]}
   role="presentation"
+  bind:this={trigger}
   onpointerenter={(event) => {
     if (event.pointerType === 'touch') return;
+    position();
     hovered = true;
     dismissed = false;
   }}
   onpointerleave={() => { hovered = false; }}
+  onfocusin={(event) => {
+    position();
+    focused = event.target instanceof HTMLElement && event.target.matches(':focus-visible');
+    dismissed = false;
+  }}
+  onfocusout={() => { focused = false; }}
 >
-  <button
-    type="button"
-    aria-label={label}
-    aria-describedby={id}
-    onfocus={() => { focused = true; dismissed = false; }}
-    onblur={() => { focused = false; }}
-    onclick={(event) => { event.currentTarget.focus(); dismissed = false; }}
-  >
-    <Icon name="info" size={16} />
-  </button>
-  <span class="tooltip" role="tooltip" {id} data-open={open}>
+  {#if children}
+    {@render children(id)}
+  {:else}
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={id}
+      onclick={() => {
+        position();
+        focused = true;
+        dismissed = false;
+      }}
+    >
+      <Icon name="info" size={16} />
+    </button>
+  {/if}
+  <span class="tooltip" role="tooltip" {id} data-open={open} class:above
+    bind:this={tooltip} style:left={`${left}px`} style:top={`${top}px`}>
     <span>{text}</span>
   </span>
 </span>
 
 <style>
-  .help { position: relative; flex: none; }
+  .help { display: grid; min-width: 0; }
+  .help-icon { flex: none; }
 
   button {
     display: grid;
@@ -57,16 +102,17 @@
   }
 
   .tooltip {
-    position: absolute;
-    z-index: 2;
-    inset: 100% 0 auto auto;
+    position: fixed;
+    z-index: 3;
     width: max-content;
-    max-width: min(248px, calc(100vw - 64px));
+    max-width: min(264px, calc(100vw - 16px));
     padding-top: 5px;
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
   }
+
+  .tooltip.above { padding: 0 0 5px; }
 
   .tooltip[data-open='true'] {
     visibility: visible;
@@ -84,6 +130,7 @@
     box-shadow: var(--shadow-floating);
     font-size: 13px;
     font-weight: 400;
+    overflow-wrap: anywhere;
   }
 
   @media (prefers-reduced-motion: no-preference) {

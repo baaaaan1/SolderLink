@@ -1,15 +1,19 @@
 ## Ringkasan
 
-<!-- Jelaskan apa yang berubah dan alasannya. Gunakan Closes #123 jika pull request ini menyelesaikan issue. -->
+<!-- Jelaskan alasan perubahan dan ringkas dampaknya bagi pengguna atau pengembang. -->
+
+## Issue terkait
+
+<!-- Gunakan Closes #123 jika perubahan ini menyelesaikan issue, atau tautkan issue sebagai konteks. -->
 
 ## Verifikasi
 
-<!-- Cantumkan pemeriksaan yang dijalankan dan hasilnya. -->
+<!-- Cantumkan perintah atau langkah yang dijalankan beserta hasilnya. Sebutkan juga pemeriksaan yang belum dijalankan. -->
 
 ## Pengujian perangkat
 
-<!-- Jika relevan, catat hasil uji pada perangkat fisik dan skenario yang masih perlu diuji. -->
+<!-- Jika relevan, catat perangkat, versi firmware, dan hasil pengujian fisik. Hapus bagian ini jika tidak relevan. -->
 
 ## Tangkapan layar
 
-<!-- Lampirkan tangkapan layar jika tampilan berubah. Hapus bagian ini jika tidak relevan. -->
+<!-- Jika tampilan berubah, lampirkan tangkapan layar dan catat ukuran jendela yang diperiksa. Hapus bagian ini jika tidak relevan. -->

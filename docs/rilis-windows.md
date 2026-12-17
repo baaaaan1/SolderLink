@@ -1,6 +1,6 @@
 # Kompilasi dan rilis Windows
 
-[← Kembali ke README](../README.md) · [Panduan pengujian](pengujian.md) · [Workflow rilis](../.github/workflows/release-windows.yml)
+[← Indeks dokumentasi](README.md) · [Panduan pengujian](pengujian.md) · [Workflow rilis](../.github/workflows/release-windows.yml)
 
 [Kompilasi lokal](#kompilasi-lokal) · [Penandatanganan](#siapkan-penandatanganan) · [Penerbitan](#terbitkan-rilis)
 
