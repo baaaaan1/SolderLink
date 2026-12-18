@@ -1,37 +1,45 @@
-# Dependensi, cache, dan hasil kompilasi
+# Dependensi, cache, dan hasil kompilasi frontend
 /node_modules/
+/.npm/
+/.vite/
 /dist/
-/src-tauri/target/
-/src-tauri/gen/
 *.tsbuildinfo
 
-# Artefak rilis dan kunci privat pembaruan aplikasi
+# Hasil kompilasi, skema, dan konfigurasi lokal Tauri/Rust
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/.cargo/config
+/src-tauri/.cargo/config.toml
+
+# Berkas yang dihasilkan saat rilis dan kunci privat updater
 /src-tauri/tauri.release.json
 /latest.json
 t210-link.key
+solderlink.key
 
-# Konfigurasi lokal
-*.local
-/src-tauri/.cargo/config.toml
-
-# Variabel lingkungan. Simpan templat tanpa rahasia sebagai .env.example.
+# Konfigurasi lokal dan variabel lingkungan
 .env
 .env.*
+*.local
+# Templat tanpa rahasia boleh dimasukkan ke Git.
 !.env.example
 !.env.*.example
 
-# Log, rekaman USB lokal, dan salinan data aplikasi
-# Cuplikan untuk pengujian disimpan di src-tauri/tests/fixtures/.
+# Log dan data lokal aplikasi
 *.log
-/captures/
+npm-debug.log*
+pnpm-debug.log*
 /window-placement.json
 /window-placement.*.tmp
 /station-usb-serials.txt
+# Simpan cuplikan untuk pengujian di src-tauri/tests/fixtures/.
+/captures/
 
-# Metadata editor dan Windows
+# Riwayat editor dan metadata sistem operasi
 /.history/
 Thumbs.db
 Desktop.ini
+.DS_Store
 
 # Panduan, skill, hook, dan data agen lokal
 /AGENTS.md

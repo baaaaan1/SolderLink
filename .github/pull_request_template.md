@@ -1,18 +1,15 @@
 ## Ringkasan
 
-<!-- Jelaskan alasan perubahan dan ringkas dampaknya bagi pengguna atau pengembang. -->
+<!-- Ringkas perubahan, alasan, dan dampaknya bagi pengguna atau pengembang. -->
 
 ## Issue terkait
 
-<!-- Gunakan Closes #123 jika perubahan ini menyelesaikan issue, atau tautkan issue sebagai konteks. -->
+<!-- Gunakan Closes #123 jika pull request ini menyelesaikan issue tersebut. Hapus bagian ini jika tidak ada issue terkait. -->
 
 ## Verifikasi
 
-<!-- Cantumkan perintah atau langkah yang dijalankan beserta hasilnya. Sebutkan juga pemeriksaan yang belum dijalankan. -->
-
-## Pengujian perangkat
-
-<!-- Jika relevan, catat perangkat, versi firmware, dan hasil pengujian fisik. Hapus bagian ini jika tidak relevan. -->
+<!-- Catat perintah atau langkah, hasilnya, dan pengujian yang belum dijalankan. -->
+<!-- Untuk uji fisik, sertakan model stasiun, versi firmware, dan versi Windows. -->
 
 ## Tangkapan layar
 

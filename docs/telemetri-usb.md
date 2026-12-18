@@ -2,9 +2,18 @@
 
 [← Indeks dokumentasi](README.md) · [Panduan penggunaan](penggunaan.md#hubungkan-stasiun-melalui-usb) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
 
-[Identitas stasiun](#identitas-stasiun) · [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
+[Format yang didukung](#format-yang-didukung) · [Identitas stasiun](#identitas-stasiun) · [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
 
-SolderLink membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Firmware `main_off_only` mengirim satu frame teks ASCII per baris saat DTR aktif, dengan interval nominal **200 ms**. Ikuti nama, kapitalisasi, dan urutan token pada contoh. Pisahkan token dengan spasi dan akhiri setiap frame dengan `\r\n` atau `\n`. Parser menerima hingga **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Pengiriman di firmware](https://github.com/baaaaan1/T210-High-End/blob/f7fbac0/src/core/app_measurements.cpp#L133) · [Parser Live USB](../src-tauri/src/usb_frame.rs).
+SolderLink membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Setiap frame telemetri memakai satu baris teks ASCII dengan token yang dipisahkan spasi. Parser menerima baris yang diakhiri `\r\n` atau `\n`, dengan batas **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Parser Live USB](../src-tauri/src/usb_frame.rs)
+
+## Format yang didukung
+
+| Format | Keterangan |
+| --- | --- |
+| `main_off_only` | Laporan diagnostik dengan interval nominal 200 ms pada firmware rujukan. Frame `t210_ui` bisa melengkapi pembacaan. [Contoh frame](#contoh-frame) · [Pengiriman di firmware](https://github.com/baaaaan1/T210-High-End/blob/f7fbac0/src/core/app_measurements.cpp#L133) |
+| `t210_status v=2` | Laporan dengan profil `OFF` atau `BENCH`. SolderLink memasangkan laporan `BENCH` dengan `t210_ui v=2` jika `frame`, `snapshot_us`, dan `sample_us` sama. Aplikasi menunggu pasangan hingga 400 ms dan langsung memproses laporan `OFF`. [Cuplikan COM4](../src-tauri/tests/fixtures/t210_usb_v2.com4.txt) |
+
+Parser mengabaikan CSV T210 Connect lama. [Cuplikan CSV lama](../src-tauri/tests/fixtures/legacy_usb_com4.txt)
 
 ## Identitas stasiun
 
@@ -79,7 +88,7 @@ Definisi status, satuan diagnostik, dan posisi bit mengikuti firmware `T210-High
 
 ## Frame pasangan Nextion
 
-Aplikasi memasangkan `t210_ui` dengan `main_off_only` jika `frame` dan `snapshot_us` sama dalam satu koneksi. Jika pasangan belum tiba setelah jendela 100 ms, aplikasi menampilkan diagnostik dari `main_off_only`. Pada format ringkas, `memory` langsung mengikuti `power_mode`. Format lengkap juga menerima `tip_condition` di antaranya. [Tangkapan format ringkas dari COM4](../src-tauri/tests/fixtures/t210_ui.compact.com4.txt) · [Tangkapan format lengkap dari COM4](../src-tauri/tests/fixtures/t210_ui.com4.txt).
+Pada format `main_off_only`, aplikasi memasangkan `t210_ui` jika `frame` dan `snapshot_us` sama dalam satu koneksi. Jika pasangan belum tiba setelah jendela 100 ms, aplikasi menampilkan diagnostik dari `main_off_only`. Pada format ringkas, `memory` langsung mengikuti `power_mode`. Format lengkap juga menerima `tip_condition` di antaranya. [Tangkapan format ringkas dari COM4](../src-tauri/tests/fixtures/t210_ui.compact.com4.txt) · [Tangkapan format lengkap dari COM4](../src-tauri/tests/fixtures/t210_ui.com4.txt).
 
 - **Setpoint** adalah suhu yang dipilih pengguna dalam °C. Target efektif saat standby dapat berbeda.
 - **Status** memakai ID ikon `condition`. ID `8` tampil sebagai **Sleep**, `9` **Standby**, `10` **Locked**, `11` **Heatup**, `12` **Cooling**, dan `13` **Stable**. ID lain tampil sebagai angka.

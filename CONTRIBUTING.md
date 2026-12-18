@@ -1,6 +1,8 @@
 # Panduan kontribusi SolderLink
 
-[← Kembali ke README](README.md) · [📚 Dokumentasi](docs/README.md) · [🐞 Laporan masalah](#laporkan-masalah) · [🔀 Pull request](#ajukan-pull-request) · [🧪 Berkas pengujian](#simpan-berkas-pengujian)
+[← README proyek](README.md) · [📚 Dokumentasi](docs/README.md)
+
+[🐛 Laporan masalah](#laporkan-masalah) · [🔀 Pull request](#ajukan-pull-request) · [🧪 Berkas pengujian](#simpan-berkas-pengujian)
 
 ## Laporkan masalah
 
@@ -13,11 +15,12 @@ Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/SolderLink/is
 
 ## Ajukan pull request
 
-1. Gunakan repositori utama jika memiliki akses tulis, atau buat fork. Buat branch kerja dari `main` dan siapkan lingkungan. [Panduan mulai cepat](README.md#mulai-cepat)
-2. Ajukan satu perubahan yang fokus. Perbarui panduan terkait jika langkah pengguna berubah. [Indeks dokumentasi](docs/README.md)
-3. Jalankan pemeriksaan yang relevan. Untuk perubahan terkait perangkat, catat hasil uji fisik dan skenario yang belum diuji. [Pemeriksaan otomatis](docs/pengujian.md#pemeriksaan-otomatis)
-4. Buka pull request ke `main` dan isi templat. Jika perubahan menyelesaikan issue, gunakan `Closes #123` dengan nomor yang sesuai. [Templat pull request](.github/pull_request_template.md)
+1. **Siapkan branch.** Buat branch kerja dari `main` di repositori utama jika memiliki akses tulis, atau di fork Anda. [Panduan mulai cepat](README.md#mulai-cepat)
+2. **Buat perubahan.** Usahakan setiap pull request membahas satu perubahan. Perbarui panduan saat langkah pengguna berubah. [Indeks dokumentasi](docs/README.md)
+3. **Periksa hasil.** Jalankan `npm run check` untuk perubahan antarmuka. Untuk Rust, jalankan `cargo fmt --check` dan `cargo test --locked` dari `src-tauri/`. Jika perubahan terkait perangkat, catat hasil uji fisik dan skenario yang belum diuji. [Panduan pengujian](docs/pengujian.md)
+4. **Buka pull request ke `main`.** Isi ringkasan dan hasil verifikasi. Jika perubahan menyelesaikan issue, gunakan `Closes #123` dengan nomor yang sesuai. [Templat pull request](.github/pull_request_template.md)
 
 ## Simpan berkas pengujian
 
-Simpan rekaman USB mentah di `captures/` untuk pekerjaan lokal. Letakkan cuplikan yang dipakai dalam tes di `src-tauri/tests/fixtures/` dan catat sumber serta skenarionya. [Daftar fixture](docs/pengujian.md#fixture-telemetri) · [Aturan `.gitignore`](.gitignore).
+- Simpan rekaman USB mentah di `captures/` untuk pekerjaan lokal. [Aturan `.gitignore`](.gitignore)
+- Letakkan cuplikan yang dipakai dalam tes di `src-tauri/tests/fixtures/`. Catat asal, versi firmware jika diketahui, dan skenario yang dicakup. [Daftar fixture](docs/pengujian.md#fixture-telemetri)
