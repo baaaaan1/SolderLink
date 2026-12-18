@@ -33,12 +33,12 @@ Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositor
 
 ## Terbitkan rilis
 
-1. Samakan versi aplikasi di `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, dan `src-tauri/tauri.conf.json`. Jalankan [pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis).
-2. Buat tag `vX.Y.Z` yang cocok dengan versi aplikasi. Tulis catatan rilis pada anotasi tag. Contoh untuk versi `0.1.1`.
+1. Pilih versi yang belum pernah diterbitkan. Samakan versi aplikasi di `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, dan `src-tauri/tauri.conf.json`. Jalankan [pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis).
+2. Buat tag `vX.Y.Z` yang cocok dengan versi aplikasi dan isi anotasinya dengan catatan rilis. Ganti versi dan catatan pada contoh berikut sebelum menjalankan perintah.
 
    ```powershell
-   git tag -a v0.1.1 -m "Tambahkan pembaruan aplikasi dari GitHub Releases"
-   git push origin v0.1.1
+   git tag -a v0.2.0 -m "Ringkasan perubahan rilis"
+   git push origin v0.2.0
    ```
 
 3. Tunggu workflow **Release Windows installer** selesai. Periksa draf di [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases). Pastikan installer NSIS x64, tanda tangan `.sig`, dan `latest.json` tersedia, lalu publikasikan sebagai **Latest**.

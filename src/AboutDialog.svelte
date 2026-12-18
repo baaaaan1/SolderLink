@@ -38,20 +38,20 @@
 </script>
 
 <dialog class="app-dialog about-dialog" aria-labelledby="about-title" aria-describedby="about-description" bind:this={dialog}>
-  <div class="about-content">
-    <header class="about-header">
-      <img class="about-logo" src={appLogo} width="52" height="52" alt="" />
-      <div>
-        <h2 id="about-title">SolderLink</h2>
-        <p class="about-version">{messages.version} {version}</p>
-      </div>
-      <form method="dialog">
-        <button class="about-close" type="submit" aria-label={messages.closeAbout} title={messages.close}>
-          <Icon name="x" size={18} />
-        </button>
-      </form>
-    </header>
+  <header class="dialog-header about-header">
+    <img class="about-logo" src={appLogo} width="52" height="52" alt="" />
+    <div>
+      <h2 id="about-title">SolderLink</h2>
+      {#if version}<p class="about-version">{messages.version} {version}</p>{/if}
+    </div>
+    <form method="dialog">
+      <button class="about-close" type="submit" aria-label={messages.closeAbout} title={messages.close}>
+        <Icon name="x" size={18} />
+      </button>
+    </form>
+  </header>
 
+  <div class="dialog-body about-content">
     <p id="about-description">{messages.description}</p>
 
     <dl class="about-modes">
@@ -64,34 +64,29 @@
         <dd>{messages.mockDescription}</dd>
       </div>
     </dl>
+  </div>
 
-    <footer class="about-actions">
-      <a class="repository-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" onclick={openRepository}>
-        <Icon name="external-link" />
-        <span><strong>GitHub</strong><small>{repository}</small></span>
-      </a>
-      <button class="about-update" type="button" onclick={checkForUpdates}>
-        <Icon name="refresh-cw" />
-        {messages.checkForUpdates}
-      </button>
-    </footer>
-
+  <footer class="dialog-footer about-actions">
+    <a class="repository-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" onclick={openRepository}>
+      <Icon name="external-link" />
+      <span><strong>GitHub</strong><small>{repository}</small></span>
+    </a>
+    <button class="about-update" type="button" onclick={checkForUpdates}>
+      <Icon name="download" />
+      {messages.checkForUpdates}
+    </button>
     {#if repositoryError}
       <p class="repository-error" role="alert">{messages.repositoryError}</p>
     {/if}
-  </div>
+  </footer>
 </dialog>
 
 <style>
   .about-dialog {
-    --about-space: clamp(12px, 3vw, 20px);
-    width: min(440px, calc(100% - 24px));
-    max-height: calc(100dvh - 24px);
-    padding: var(--about-space);
-    overflow: auto;
+    --dialog-width: 460px;
   }
 
-  .about-content { display: grid; gap: var(--about-space); }
+  .about-content { display: grid; gap: 14px; }
 
   .about-header {
     display: grid;
@@ -100,7 +95,7 @@
     gap: 12px;
   }
 
-  .about-logo { display: block; width: clamp(40px, 12vw, 52px); height: auto; }
+  .about-logo { display: block; width: 44px; height: auto; }
   .about-header h2 { font-size: 22px; line-height: 1.1; }
 
   .about-version {
@@ -111,18 +106,18 @@
   }
 
   .about-header form { align-self: start; margin: 0; }
-  .about-close { display: grid; width: 32px; height: 32px; padding: 0; place-items: center; }
+  .about-close { display: grid; min-width: 34px; padding: 0; place-items: center; }
   #about-description { margin: 0; font-size: 14px; }
 
   .about-modes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-    border: 1px solid var(--border-divider);
-    border-radius: var(--radius-control);
-    background: var(--surface-app);
+    gap: 12px 16px;
+    border-top: 1px solid var(--border-divider);
+    padding-top: 12px;
   }
 
-  .about-modes > div { min-width: 0; padding: 9px 10px; }
+  .about-modes > div { min-width: 0; }
 
   .about-modes dt {
     display: flex;
@@ -133,12 +128,9 @@
     font-weight: 600;
   }
 
-  .about-modes dd { margin-top: 3px; color: var(--text-muted); font-size: 12px; }
+  .about-modes dd { margin-top: 4px; color: var(--text-muted); font-size: 13px; }
 
   .about-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     justify-content: space-between;
     gap: 8px 12px;
   }
@@ -153,10 +145,20 @@
     font-size: 13px;
   }
 
-  .repository-link { padding: 4px 8px; color: var(--accent-primary); text-decoration: none; }
+  .repository-link { min-width: 0; padding: 4px 8px; color: var(--accent-primary); text-decoration: none; }
+  .repository-link :global(svg), .about-update :global(svg) { flex: none; }
   .repository-link:hover { background: var(--surface-hover); }
   .repository-link:hover strong { text-decoration: underline; text-underline-offset: 2px; }
   .repository-link small { display: block; color: var(--text-muted); font-size: 11px; overflow-wrap: anywhere; }
-  .about-update { padding: 5px 10px; }
-  .repository-error { margin: 0; color: var(--status-fault); font-size: 12px; }
+  .about-update { max-width: 100%; padding: 5px 10px; font-weight: 600; overflow-wrap: anywhere; }
+  .repository-error { width: 100%; color: var(--status-fault); font-size: 12px; }
+
+  @media (width < 390px) {
+    .about-actions > * { width: 100%; }
+  }
+
+  @media (pointer: coarse) {
+    .about-close { min-width: 44px; }
+    .repository-link { min-height: 44px; }
+  }
 </style>

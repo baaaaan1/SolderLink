@@ -2,7 +2,7 @@
 
 [← Indeks dokumentasi](README.md) · [Referensi telemetri USB](telemetri-usb.md)
 
-[Simulasi](#coba-simulasi) · [Koneksi USB](#hubungkan-stasiun-melalui-usb) · [Grafik dan diagnostik](#baca-grafik-dan-diagnostik) · [Tampilan](#atur-tampilan) · [Pembaruan aplikasi](#perbarui-aplikasi) · [Pembaruan firmware](#perbarui-firmware-stasiun)
+[🧪 Simulasi](#coba-simulasi) · [🔌 Koneksi USB](#hubungkan-stasiun-melalui-usb) · [📈 Grafik dan diagnostik](#baca-grafik-dan-diagnostik) · [Tampilan](#atur-tampilan) · [⌨️ Pintasan keyboard](#pintasan-keyboard) · [Pembaruan aplikasi](#perbarui-aplikasi) · [Pembaruan firmware](#perbarui-firmware-stasiun)
 
 Bahasa antarmuka bawaan adalah bahasa Inggris. Untuk mengikuti nama menu di panduan ini, pilih **View → Language → Bahasa Indonesia**. Pilihan bahasa tersimpan dan langsung berlaku.
 
@@ -12,7 +12,7 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 
 ## Hubungkan stasiun melalui USB
 
-1. Sambungkan stasiun dengan firmware yang mengirim telemetri `main_off_only`. Aktifkan **USB Monitoring** di halaman **General** pada stasiun.
+1. Sambungkan T210 High-End dengan firmware yang mengirim telemetri yang didukung. Aktifkan **USB Monitoring** di halaman **General** pada stasiun. [Format telemetri yang didukung](telemetri-usb.md#format-yang-didukung)
 2. Pilih **Koneksi → Live USB**, lalu pilih port stasiun di **Koneksi → COM Ports**. Jika stasiun sudah dikenal, aplikasi memilih portnya saat tersedia. Pada koneksi pertama, aplikasi memilih port secara otomatis jika hanya satu port terdeteksi. Pilih **Segarkan** untuk memperbarui daftar port.
 3. Pilih **Koneksi → Sambungkan** dan buka **Monitor**. Setelah menerima frame valid, aplikasi mengingat unit yang memiliki serial USB. Jika firmware mengirim identitas, status menampilkan modelnya, misalnya **Terhubung · T210 · COM4**. Firmware lama tetap bisa terhubung dengan status **Model belum dikenal**. Jika koneksi bermasalah, periksa **USB Error** di **Diagnostics**.
 
@@ -25,16 +25,38 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 ## Baca grafik dan diagnostik
 
 - Grafik **Actual**, **Setpoint**, dan **Power** menampilkan hingga 120 detik pada sumbu waktu yang sama. Pilih **Jeda** untuk membekukan grafik dan angka pembacaan. Status koneksi dan perekaman tetap berjalan, termasuk saat tab **Firmware** terbuka. Pilih **Lanjutkan** untuk kembali ke data terbaru.
-- Buka **Diagnostics** dari tombol di sebelah **Jeda**. Pada ukuran **Ringkas**, panel tampil di bawah grafik. Pada ukuran **Mini**, **Bawaan**, dan **Besar**, panel tampil di sisi kanan. Membuka atau menutup panel mempertahankan ukuran jendela.
-- Jika isi panel melebihi ruang yang tersedia, gulir di dalam panel. Dengan keyboard, gunakan **Tab** untuk memfokuskan isi **Diagnostics**, lalu gunakan tombol panah untuk menggulir.
+- Buka **Diagnostics** dari tombol di sebelah **Jeda**. Panel tampil di kanan grafik pada semua ukuran jendela. Tombol **×** menutup panel dan mengembalikan fokus ke tombol **Diagnostics**.
+- Pada panel sempit, pilih grup bacaan yang ingin dilihat atau pilih **Semua grup**. SolderLink mengingat pilihan terakhir saat dibuka ulang. Jika isi melebihi ruang yang tersedia, gulir di dalam panel agar grafik tetap terlihat. Dengan keyboard, gunakan **Tab** untuk memfokuskan isi panel, lalu gunakan tombol panah untuk menggulir.
 - Pada **Mock**, grup **Capture** menampilkan durasi riwayat dan laju sampel. Pada **Live USB**, panel dapat menampilkan estimasi tegangan suplai. Frame pasangan `t210_ui` menyediakan pembacaan **Power** dan informasi baca-saja seperti pengaturan standby, buzzer, mode daya, dan memori M1–M5.
 - Pembacaan yang belum tersedia tampil sebagai `—`. Grafik menampilkan celah saat sampel hilang atau kedaluwarsa. Lihat sumber pengukuran dan format yang didukung di [referensi telemetri USB](telemetri-usb.md).
 
 ## Atur tampilan
 
-- Buka **Tampilan** untuk memilih tema **Sistem**, **Terang**, atau **Gelap**. Pilih **Ukuran Jendela** untuk memakai **Mini** (420 × 320), **Ringkas** (640 × 480), **Bawaan** (1120 × 800), atau **Besar** (1440 × 900). Ukuran memakai piksel logis dan menyesuaikan area kerja serta skala DPI monitor.
-- Saat jendela sempit, buka menu **⋯** untuk mengakses **Koneksi**, **Tampilan**, dan **Bantuan**. Gunakan **Tab** untuk memfokuskan menu, tombol panah untuk berpindah, **Enter** untuk memilih, dan **Esc** untuk kembali satu tingkat. Saat menu utama tertutup, fokus kembali ke tombol pembuka.
+- Buka **Tampilan → Tema** untuk memilih **Sistem**, **Terang**, atau **Gelap**. Pilih **Ukuran Jendela** untuk memakai **Mini** (420 × 320), **Ringkas** (640 × 480), **Bawaan** (1120 × 800), atau **Besar** (1440 × 900). Ukuran memakai piksel logis dan menyesuaikan area kerja serta skala DPI monitor.
+- Saat jendela sempit, gunakan ikon **USB** untuk membuka **Koneksi**. Ikon **Menu Aplikasi** (tiga garis) membuka **Tampilan** dan **Bantuan**. Gunakan **Tab** untuk memfokuskan menu, tombol panah untuk berpindah, **Enter** untuk memilih, dan **Esc** untuk kembali satu tingkat. Saat menu utama tertutup, fokus kembali ke tombol pembuka.
+- Menu tetap terbuka saat memilih port, menyegarkan koneksi, atau mengubah tema, bahasa, dan ukuran jendela. Klik di luar menu untuk menutupnya, atau gunakan **Esc** untuk kembali satu tingkat.
 - Aplikasi menyimpan ukuran dan posisi normal jendela di `%LOCALAPPDATA%\id.abtoolkit.t210-link\window-placement.json` saat ditutup.
+
+### Pintasan keyboard
+
+Tekan **F1** atau buka **Bantuan → Pintasan Keyboard** untuk melihat daftar pintasan. Tekan **Esc** untuk menutup daftar. Pintasan tindakan mengikuti ketersediaan tombol dan menu. Saat fokus berada di kolom input atau daftar pilihan, kombinasi Ctrl tetap mengikuti perilaku kontrol tersebut.
+
+| Pintasan | Tindakan |
+| --- | --- |
+| `F1` | Buka daftar pintasan keyboard |
+| `F10` | Fokus ke menu aplikasi, lalu gunakan tombol panah untuk berpindah |
+| `Ctrl+1` | Buka Monitor |
+| `Ctrl+2` | Buka Firmware |
+| `Ctrl+Shift+1` | Ubah ukuran jendela ke Mini (420 × 320) |
+| `Ctrl+Shift+2` | Ubah ukuran jendela ke Ringkas (640 × 480) |
+| `Ctrl+Shift+3` | Ubah ukuran jendela ke Bawaan (1120 × 800) |
+| `Ctrl+Shift+4` | Ubah ukuran jendela ke Besar (1440 × 900) |
+| `Ctrl+Shift+L` | Segarkan daftar COM Ports |
+| `Ctrl+Shift+K` | Sambungkan port yang dipilih |
+| `Ctrl+Shift+X` | Putuskan koneksi USB |
+| `Ctrl+Shift+P` | Jeda atau lanjutkan tampilan Monitor |
+| `Ctrl+Shift+D` | Buka atau tutup panel Diagnostics di Monitor |
+| `Ctrl+Shift+U` | Buka dialog Periksa Update |
 
 ## Perbarui aplikasi
 

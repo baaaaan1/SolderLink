@@ -4,8 +4,31 @@ body:
   - type: markdown
     attributes:
       value: |
-        Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/SolderLink/issues).
-        Lihat [petunjuk instalasi](https://github.com/baaaaan1/SolderLink#instalasi) atau [panduan pengguna](https://github.com/baaaaan1/SolderLink/blob/main/docs/penggunaan.md) untuk memeriksa langkah yang relevan.
+        🐛 [Cari laporan serupa](https://github.com/baaaaan1/SolderLink/issues) sebelum membuat issue.
+
+        📖 [Petunjuk instalasi](https://github.com/baaaaan1/SolderLink#instalasi) · [Panduan penggunaan](https://github.com/baaaaan1/SolderLink/blob/main/docs/penggunaan.md)
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bagian aplikasi
+      options:
+        - Monitor (Live USB)
+        - Monitor (Mock)
+        - Pembaruan firmware stasiun
+        - Instalasi atau pembaruan aplikasi
+        - Tampilan atau lainnya
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Versi SolderLink dan Windows
+      description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
+      placeholder: SolderLink 0.1.1, Windows 11 24H2
+    validations:
+      required: true
 
   - type: textarea
     id: steps
@@ -35,33 +58,11 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: environment
-    attributes:
-      label: Versi SolderLink dan Windows
-      description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
-      placeholder: Contoh SolderLink 0.1.1 di Windows 11 24H2
-    validations:
-      required: true
-
-  - type: dropdown
-    id: area
-    attributes:
-      label: Bagian aplikasi
-      options:
-        - Monitor (Live USB)
-        - Monitor (Mock)
-        - Pembaruan firmware stasiun
-        - Instalasi atau pembaruan aplikasi
-        - Tampilan atau lainnya
-    validations:
-      required: true
-
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostik dan tangkapan layar
       description: >-
-        Untuk Live USB, sertakan build firmware, nomor port COM, dan pesan Diagnostics yang relevan.
+        Untuk Live USB, sertakan model stasiun, build firmware, nomor port COM, dan pesan Diagnostics yang relevan.
         Untuk pembaruan firmware, sertakan tahap terakhir dan pesan yang ditampilkan aplikasi.
         Samarkan nomor seri dan data pribadi sebelum melampirkan log atau tangkapan layar.

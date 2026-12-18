@@ -10,6 +10,7 @@
   import AboutDialog from './AboutDialog.svelte';
   import AppUpdateDialog from './AppUpdateDialog.svelte';
   import FirmwareUpdatePanel from './FirmwareUpdatePanel.svelte';
+  import { formatShortcut, shortcuts } from './shortcuts';
   import {
     describeFirmwareError, getFirmwarePackageSelectionError, isFirmwareUid, listStationUsbSerials,
     readFirmwarePackage, updateStationFirmware, validateStationFirmware,
@@ -91,6 +92,7 @@
   const systemThemeQuery = window.matchMedia('(prefers-color-scheme: light)');
   const themePreference = 't210-link-theme';
   const languagePreference = 't210-link-language';
+  const diagnosticGroupPreference = 't210-link-diagnostics-group';
   const storedTheme = localStorage.getItem(themePreference);
   const autoReconnectPreference = 't210-link-usb-auto-reconnect';
   const rememberedStationPreference = 't210-link-usb-station';
@@ -110,6 +112,9 @@
   let source = $state<TelemetrySource>('usb');
   let paused = $state(false);
   let diagnosticsOpen = $state(false);
+  let preferredDiagnosticGroup = $state(localStorage.getItem(diagnosticGroupPreference));
+  let diagnosticsBody = $state<HTMLDivElement>();
+  let workspace = $state<HTMLElement>();
   let connection = $state<Connection>('disconnected');
   let usbDeviceInfo = $state.raw<UsbDeviceInfo>();
   let usbSession = $state.raw<UsbTelemetrySubscription>();
@@ -157,6 +162,8 @@
     monitor[connection === 'live' ? 'connected' : connection === 'error' ? 'disconnected' : connection]
   );
   const pauseLabel = $derived(paused ? monitor.resume : monitor.pause);
+  const canTogglePause = $derived(paused ||
+    (connection !== 'waiting' && connection !== 'error' && (source !== 'usb' || plot.samples.length > 0)));
   const diagnosticsError = $derived(source === 'usb' ? portListError ?? usbError : undefined);
   const hasChartReadings = $derived(plot.samples.some((sample) =>
     hasReading(sample.tipTemperatureC) || hasReading(sample.setpointC) || hasReading(sample.heaterDutyPercent)
@@ -217,7 +224,7 @@
     const capture: DiagnosticGroup = {
       id: 'capture',
       title: monitor.capture,
-      icon: 'chart-no-axes-combined',
+      icon: 'chart-line',
       readings: [{ label: monitor.historyWindow, value: HISTORY_SECONDS, unit: 's' }],
     };
     if (source === 'mock') {
@@ -240,7 +247,7 @@
       {
         id: 'station',
         title: monitor.station,
-        icon: 'activity',
+        icon: 'microchip',
         readings: [
           { label: monitor.stationModel, value: usbDeviceInfo?.model },
           { label: monitor.usbSession, value: usbRuntime?.session },
@@ -274,6 +281,11 @@
       ),
     })).filter((group) => group.readings.length > 0);
   });
+  const activeDiagnosticGroup = $derived(
+    preferredDiagnosticGroup === 'all' || diagnosticGroups.some((group) => group.id === preferredDiagnosticGroup)
+      ? preferredDiagnosticGroup
+      : diagnosticGroups[0]?.id
+  );
 
   function diagnosticToggle(value: boolean | null | undefined, on = 'On', off = 'Off'): string | undefined {
     return typeof value === 'boolean' ? (value ? on : off) : undefined;
@@ -637,6 +649,7 @@
   }
 
   function setView(next: View) {
+    if (next !== view) workspace?.scrollTo(0, 0);
     view = next;
     if (next === 'firmware') void refreshSerialHistory();
   }
@@ -649,6 +662,16 @@
   function changeLanguage(next: Locale) {
     locale = next;
     localStorage.setItem(languagePreference, next);
+  }
+
+  function chooseDiagnosticGroup(group: string) {
+    preferredDiagnosticGroup = group;
+    diagnosticsBody?.scrollTo(0, 0);
+    try {
+      localStorage.setItem(diagnosticGroupPreference, group);
+    } catch {
+      // Keep the current selection usable when persistent storage is unavailable.
+    }
   }
 
   function onSystemThemeChange(event: MediaQueryListEvent) {
@@ -671,7 +694,16 @@
   }
 
   function toggleDiagnostics() {
+    if (diagnosticsOpen && document.getElementById('diagnostics-panel')?.contains(document.activeElement)) {
+      closeDiagnostics();
+      return;
+    }
     diagnosticsOpen = !diagnosticsOpen;
+  }
+
+  function closeDiagnostics() {
+    diagnosticsOpen = false;
+    document.getElementById('diagnostics-toggle')?.focus({ preventScroll: true });
   }
 
   onMount(() => {
@@ -724,16 +756,19 @@
 <TitleBar
   {locale}
   {messages}
-    {ports}
+  {ports}
   {selectedPort}
   {selectedPortLabel}
   {source}
   {refreshing}
+  {canRefreshPorts}
   usbConnected={!!usbSession}
-  usbStale={connection === 'stale'}
   usbBusy={firmwareBusy || !!usbOperation}
   {usbAutoReconnect}
   {view}
+  {paused}
+  {canTogglePause}
+  {diagnosticsOpen}
   {theme}
   {version}
   nativeWindow={!!appWindow}
@@ -746,6 +781,8 @@
   onToggleAutoReconnect={toggleUsbAutoReconnect}
   onSource={changeSource}
   onViewChange={openView}
+  onTogglePause={togglePause}
+  onToggleDiagnostics={toggleDiagnostics}
   onTheme={changeTheme}
   onLanguage={changeLanguage}
   onCheckForUpdates={() => appUpdateDialog.open()}
@@ -756,16 +793,15 @@
   onClose={() => runWindowAction('close')}
 />
 
-<main class={['shell workspace', view === 'monitor' ? 'monitor-workspace' : 'firmware-workspace']}>
+<main class={['shell workspace', view === 'monitor' ? 'monitor-workspace' : 'firmware-workspace']} bind:this={workspace}>
   {#if windowError}
     <p class="workspace-error" role="alert">{messages.titleBar[windowError]}</p>
   {/if}
   {#if view === 'monitor'}
-    <section class="instrument" aria-labelledby="history-heading">
-      <h1 id="history-heading" class="visually-hidden">{monitor.history}</h1>
+    <section class="instrument monitor-instrument" aria-labelledby="history-heading">
       <div class="connection-meta">
         <div class="monitor-source">
-          <span class="source-label">
+          <span class="source-label" data-source={source}>
             <Icon name={source === 'mock' ? 'flask-conical' : 'usb'} size={14} />
             {messages.sources[source]}
           </span>
@@ -778,14 +814,16 @@
         <span class="visually-hidden" role="status">{faultReported ? monitor.fault : ''}</span>
         <div class="monitor-actions">
           <button
+            id="diagnostics-toggle"
             class="diagnostics-toggle"
             type="button"
             aria-expanded={diagnosticsOpen}
             aria-controls="diagnostics-panel"
-            title={diagnosticsOpen ? monitor.hideDiagnostics : monitor.showDiagnostics}
+            aria-keyshortcuts={shortcuts.diagnostics}
+            title={`${diagnosticsOpen ? monitor.hideDiagnostics : monitor.showDiagnostics} (${formatShortcut(shortcuts.diagnostics)})`}
             onclick={toggleDiagnostics}
           >
-            <Icon name="clipboard-list" size={16} />
+            <Icon name="list-tree" size={16} />
             {monitor.diagnostics}
             {#if diagnosticsError}
               <span class="diagnostics-indicator" aria-hidden="true"></span>
@@ -795,10 +833,13 @@
             class="pause-button"
             data-paused={paused}
             type="button"
-            disabled={!paused && (connection === 'waiting' || connection === 'error' || (source === 'usb' && plot.samples.length === 0))}
+            aria-keyshortcuts={shortcuts.pause}
+            aria-label={paused ? messages.titleBar.resumeView : messages.titleBar.pauseView}
+            title={`${paused ? messages.titleBar.resumeView : messages.titleBar.pauseView} (${formatShortcut(shortcuts.pause)})`}
+            disabled={!canTogglePause}
             onclick={togglePause}
           >
-            <Icon name={paused ? 'play' : 'circle-pause'} size={12} />
+            <Icon name={paused ? 'play' : 'pause'} size={15} />
             {pauseLabel}
           </button>
         </div>
@@ -821,7 +862,7 @@
             </div>
           {/each}
           <div class={['reading mode-reading', { fault: faultReported }]}>
-            <dt><Icon name="activity" size={14} />{monitor.status}</dt>
+            <dt><Icon name={faultReported ? 'triangle-exclamation-point' : 'activity'} size={14} />{monitor.status}</dt>
             <dd data-condition={usbConditionId} class={{ unavailable: statusLabel === unavailable }}>
               {#if usbCondition && !faultReported}
                 <Icon name={usbCondition.icon} size={16} />
@@ -832,22 +873,44 @@
         </dl>
 
         <div class="chart" data-empty={!hasChartReadings}>
-          {#if chartMessage && hasChartReadings}
-            <p class="chart-state chart-notice" role="status">{chartMessage}</p>
-          {/if}
-          <TelemetryChart samples={plot.samples} endMs={plot.endMs} {source} {paused} theme={activeTheme} messages={monitor} />
-          {#if chartMessage && !hasChartReadings}
-            <p class="chart-state chart-empty" role="status">{chartMessage}</p>
-          {/if}
+          <TelemetryChart
+            samples={plot.samples}
+            endMs={plot.endMs}
+            {source}
+            {paused}
+            theme={activeTheme}
+            messages={monitor}
+            emptyMessage={hasChartReadings ? undefined : chartMessage}
+            notice={hasChartReadings ? chartMessage : undefined}
+          />
         </div>
 
         <aside class="diagnostics" id="diagnostics-panel" aria-labelledby="diagnostics-heading" hidden={!diagnosticsOpen}>
-          <h2 class="diagnostics-heading" id="diagnostics-heading">
-            <Icon name="clipboard-list" size={16} />
-            <span>{monitor.diagnostics}</span>
-          </h2>
+          <header class="diagnostics-header">
+            <h2 class="diagnostics-heading" id="diagnostics-heading">
+              <Icon name="list-tree" size={16} />
+              {monitor.diagnostics}
+            </h2>
+            {#if diagnosticGroups.length > 1}
+              <div class="diagnostics-group-picker">
+                <select aria-label={monitor.diagnosticGroup} value={activeDiagnosticGroup}
+                  onchange={(event) => chooseDiagnosticGroup(event.currentTarget.value)}>
+                  <option value="all">{monitor.allDiagnosticGroups}</option>
+                  {#each diagnosticGroups as group (group.id)}
+                    <option value={group.id}>{group.title}</option>
+                  {/each}
+                </select>
+                <span class="diagnostics-picker-chevron"><Icon name="chevron-right" size={14} /></span>
+              </div>
+            {/if}
+            <button class="diagnostics-close" type="button" aria-label={monitor.hideDiagnostics} title={monitor.hideDiagnostics}
+              onclick={closeDiagnostics}>
+              <Icon name="x" size={16} />
+            </button>
+          </header>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (Make the scroll area keyboard accessible.) -->
-          <div class="diagnostics-body" role="group" aria-labelledby="diagnostics-heading" tabindex="0">
+          <div class="diagnostics-body" class:filtered={diagnosticGroups.length > 1 && activeDiagnosticGroup !== 'all'}
+            role="group" aria-labelledby="diagnostics-heading" tabindex="0" bind:this={diagnosticsBody}>
             {#if diagnosticsError}
               <p class="diagnostics-error">
                 <strong>{portListError ? monitor.portListFailed : monitor.usbConnectionIssue}</strong>
@@ -855,7 +918,9 @@
               </p>
             {/if}
             {#each diagnosticGroups as group (group.id)}
-              <section class="diagnostics-group" aria-labelledby={`diagnostics-${group.id}`}>
+              <section class="diagnostics-group" aria-labelledby={`diagnostics-${group.id}`}
+                data-group={group.id}
+                data-selected={activeDiagnosticGroup === 'all' || activeDiagnosticGroup === group.id}>
                 <h3 class="diagnostics-group-title" id={`diagnostics-${group.id}`}>
                   <Icon name={group.icon} size={14} />
                   {group.title}

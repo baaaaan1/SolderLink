@@ -70,7 +70,8 @@
     idle: blocker ? messages.idle : messages.ready,
   }[status]);
   const statusIcon = $derived(({
-    running: 'activity', verified: 'check', failed: 'x', backup: 'bookmark', idle: 'timer',
+    running: 'loader-circle', verified: 'circle-check', failed: 'triangle-exclamation-point',
+    backup: 'shield-exclamation-point', idle: blocker ? 'info' : 'circle-check',
   } as const)[status]);
   const installTip = $derived(validating ? messages.validating : busy ? messages.keepConnected : blocker ??
     (serialBackupRequired ? messages.retrySavingSerialTip : messages.installTip));
@@ -124,7 +125,7 @@
       <div class="setup">
         <section class="setup-group" aria-labelledby="firmware-package-heading">
           <div class="group-heading">
-            <h2 id="firmware-package-heading"><Icon name="clipboard-list" />{messages.package}</h2>
+            <h2 id="firmware-package-heading"><Icon name="package-open" />{messages.package}</h2>
             <HelpTooltip label={messages.packageHelpLabel} text={messages.packageHelp} />
           </div>
 
@@ -189,7 +190,7 @@
                 <label>
                   <input class="visually-hidden" type="radio" name="firmware-mode" value={true}
                     aria-describedby={id} bind:group={recovery} />
-                  <span><Icon name="usb" />{messages.recovery}</span>
+                  <span><Icon name="rotate-ccw" />{messages.recovery}</span>
                 </label>
               {/snippet}
             </HelpTooltip>
@@ -199,7 +200,7 @@
             <div class="target-fields recovery-fields">
               <div class="field-group">
                 <label for="firmware-uid">{messages.uid}</label>
-                <HelpTooltip text={busy ? messages.keepConnected : messages.uidHelp}>
+                <HelpTooltip text={busy ? messages.keepConnected : undefined}>
                   {#snippet children(id)}
                     <input class="field uid" id="firmware-uid" type="text" bind:this={uidInput}
                       bind:value={recoveryUid} maxlength="12" autocomplete="off" spellcheck="false"
@@ -336,7 +337,7 @@
                   <HelpTooltip text={messages.configureRecoveryTip}>
                     {#snippet children(id)}
                       <button class="control" type="button" aria-describedby={id} onclick={() => useRecovery(uid)}>
-                        <Icon name="usb" />{messages.configureRecovery}
+                        <Icon name="rotate-ccw" />{messages.configureRecovery}
                       </button>
                     {/snippet}
                   </HelpTooltip>
@@ -403,7 +404,7 @@
             <HelpTooltip text={installTip}>
               {#snippet children(id)}
                 <button class="control primary" type="button" disabled={!canStart} aria-describedby={id} onclick={onStart}>
-                  <Icon name={busy ? 'activity' : 'microchip'} />
+                  <Icon name="microchip" />
                   {validating ? messages.checkingPackage : busy ? messages.installing : serialBackupRequired ? messages.retrySavingSerial : recovery ? messages.retry : messages.install}
                 </button>
               {/snippet}
@@ -422,8 +423,6 @@
     --control-size: 36px;
     --firmware-well: color-mix(in oklab, var(--surface-app) 86%, var(--surface-chart));
     container-type: inline-size;
-    /* Keep fixed tooltips positioned relative to the viewport during entry. */
-    animation: none;
   }
 
   .panel-header {
@@ -451,8 +450,8 @@
   h1 { font-size: 22px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: wrap; }
   h2 { font-size: 14px; font-weight: 600; }
   .panel-header p, .hint { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
-  .panel-header p { margin-top: 2px; }
-  .desktop-notice { display: flex; align-items: center; gap: 8px; padding: var(--panel-inset); }
+  .panel-header p { margin-top: 4px; }
+  .desktop-notice { display: flex; align-items: center; gap: 8px; padding: var(--panel-inset); color: var(--text-muted); }
 
   .panel-body {
     display: grid;
@@ -489,15 +488,12 @@
     flex: 1 1 130px;
     min-width: 0;
     padding-inline: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     color: var(--text-muted);
     font-size: 13px;
   }
 
   .filename[data-selected='true'] { color: var(--text-primary); font-family: var(--font-measured); }
-  .filename[data-selected='false'] { white-space: normal; }
   .package-actions, .serial-actions, .action-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -509,7 +505,7 @@
     min-width: 0;
     min-height: var(--control-size);
     padding: 4px 10px;
-    border: 1px solid var(--border-default);
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-control);
     background: var(--surface-app);
     color: var(--text-primary);
@@ -535,8 +531,8 @@
   }
 
   .control:active:not(:disabled) { background: var(--surface-selected); }
-  .control:disabled, .field:disabled { cursor: default; pointer-events: none; }
   .control:disabled, .field:disabled {
+    cursor: default;
     border-color: var(--border-divider);
     background: var(--surface-app);
     color: var(--text-muted);
@@ -584,8 +580,11 @@
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
+
+  .mode-control label :global(svg), .control :global(svg) { flex: none; }
 
   .mode-control label:hover input:not(:disabled, :checked) + span { background: var(--surface-hover); }
   .mode-control input:checked + span {
@@ -618,7 +617,7 @@
     align-content: start;
     flex: 1;
     gap: 12px;
-    padding: 6px var(--status-inset) var(--status-inset);
+    padding: 8px var(--status-inset) var(--status-inset);
   }
 
   .status-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -723,8 +722,10 @@
     .inline-notice { grid-column: 1 / -1; }
   }
 
-  @container (width < 390px) {
+  @container (width < 510px) {
     .setup { grid-template-columns: minmax(0, 1fr); }
+    .setup-group + .setup-group { border-top: 1px solid var(--border-divider); padding-top: 10px; }
+    .action-buttons > .primary { flex: 1 1 auto; }
     .primary { min-width: 0; }
   }
 
@@ -742,17 +743,14 @@
   }
 
   @media (max-height: 380px) {
-    .firmware-panel { --panel-inset: 8px; --panel-gap: 7px; --control-size: 30px; }
-    .panel-header { padding-block: 4px; }
-    .panel-header p { display: none; }
+    .firmware-panel { --panel-inset: 10px; --panel-gap: 8px; --control-size: 30px; }
+    .panel-header { padding-block: 6px; }
     .field { padding-inline: 7px; }
-    .port-control .field:disabled:has(option:only-child) { appearance: none; }
     .mode-control label span { gap: 4px; padding-inline: 4px; font-size: 12px; }
     .status-content, .actions { padding-block: 6px; }
 
-    @container (390px <= width < 760px) {
+    @container (510px <= width < 760px) {
       .setup { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
-      .mode-control label span :global(svg) { display: none; }
       .update-status[data-status='idle'][data-backup='false'] {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -777,6 +775,20 @@
     }
   }
 
+  @media (pointer: coarse) {
+    .firmware-panel { --control-size: 44px; }
+    .mode-control label span { min-height: 44px; }
+  }
+
+  @media (width >= 1536px) and (height >= 720px) {
+    .firmware-panel { --panel-inset: 28px; --panel-gap: 32px; --control-size: 40px; }
+    .panel-header { gap: 14px; padding-block: 20px; }
+    h1 { font-size: 25px; }
+    h2 { font-size: 15px; }
+    .panel-header p, .hint, .control, .field { font-size: 14px; }
+    .status-title { font-size: 18px; }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .control, .field, .mode-control label span, .update-status, .status-icon {
       transition: background-color var(--motion-fast), border-color var(--motion-fast),
@@ -786,7 +798,7 @@
     .target-fields { animation: reveal-fields var(--motion-fast) ease-out; }
     .update-status:not([data-status='idle']) .status-icon { animation: signal-in 200ms cubic-bezier(0.16, 1, 0.3, 1); }
     .transfer-track span { transition: transform 180ms ease-out; }
-    .refreshing { animation: rotate 1s linear infinite; }
+    .refreshing, .update-status[data-status='running'] .status-icon :global(svg) { animation: rotate 1s linear infinite; }
 
     @starting-style { .transfer-track span { transform: scaleX(0); } }
     @keyframes reveal-fields { from { opacity: 0.55; } }

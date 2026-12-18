@@ -1,14 +1,23 @@
 # Dokumentasi SolderLink
 
-[← Kembali ke README](../README.md) · [Panduan kontribusi](../CONTRIBUTING.md)
+[← README proyek](../README.md) · [🤝 Panduan kontribusi](../CONTRIBUTING.md)
 
-| Panduan | Langsung ke |
-| --- | --- |
-| [📖 Penggunaan](penggunaan.md) | [Simulasi](penggunaan.md#coba-simulasi), [koneksi USB](penggunaan.md#hubungkan-stasiun-melalui-usb), [Diagnostics](penggunaan.md#baca-grafik-dan-diagnostik), [pembaruan firmware](penggunaan.md#perbarui-firmware-stasiun) |
-| [🔌 Telemetri Live USB](telemetri-usb.md) | [Identitas stasiun](telemetri-usb.md#identitas-stasiun), [contoh frame](telemetri-usb.md#contoh-frame), [data di Monitor](telemetri-usb.md#kapan-data-muncul-di-monitor) |
-| [🧪 Pengujian](pengujian.md) | [Pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis), [fixture telemetri](pengujian.md#fixture-telemetri), [uji perangkat](pengujian.md#uji-live-usb-di-windows) |
-| [📦 Kompilasi dan rilis Windows](rilis-windows.md) | [Kompilasi lokal](rilis-windows.md#kompilasi-lokal), [penandatanganan](rilis-windows.md#siapkan-penandatanganan), [publikasi rilis](rilis-windows.md#terbitkan-rilis) |
+## Untuk pengguna
+
+- 📦 [Pasang SolderLink di Windows](../README.md#instalasi)
+- 🔌 [Hubungkan stasiun](penggunaan.md#hubungkan-stasiun-melalui-usb) atau [coba simulasi](penggunaan.md#coba-simulasi)
+- 📈 [Baca grafik dan Diagnostics](penggunaan.md#baca-grafik-dan-diagnostik) atau [lihat pintasan keyboard](penggunaan.md#pintasan-keyboard)
+- 🔄 [Perbarui aplikasi desktop](penggunaan.md#perbarui-aplikasi) atau [firmware stasiun](penggunaan.md#perbarui-firmware-stasiun)
+
+## Untuk pengembang
+
+- 🛠️ [Jalankan aplikasi dari kode sumber](../README.md#mulai-cepat)
+- 🔎 [Baca referensi telemetri USB](telemetri-usb.md), termasuk [format yang didukung](telemetri-usb.md#format-yang-didukung) dan [aturan tampilan data](telemetri-usb.md#kapan-data-muncul-di-monitor)
+- 🧪 [Jalankan pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis), [lihat cuplikan telemetri](pengujian.md#fixture-telemetri), atau [uji Live USB di Windows](pengujian.md#uji-live-usb-di-windows)
+- 📦 [Buat installer](rilis-windows.md#kompilasi-lokal), [siapkan penandatanganan](rilis-windows.md#siapkan-penandatanganan), atau [terbitkan rilis Windows](rilis-windows.md#terbitkan-rilis)
 
 ## Alur data
 
-Rust membaca data serial di thread terpisah dan mengirim telemetri ke antarmuka Svelte melalui Tauri Channels. Pengaturan build, jendela, dan updater desktop ada di [konfigurasi Tauri](../src-tauri/tauri.conf.json). Izin API untuk jendela utama ada di [kapabilitas jendela](../src-tauri/capabilities/main-window.json).
+Rust membaca data serial di thread terpisah, memvalidasi frame, dan mengirim telemetri melalui Tauri Channels. Svelte memakai data tersebut untuk menampilkan grafik serta status koneksi. [Pembaca serial](../src-tauri/src/usb_telemetry.rs) · [Parser frame](../src-tauri/src/usb_frame.rs)
+
+Pengaturan build, jendela, dan updater aplikasi berada di konfigurasi Tauri. Izin API untuk jendela utama berada di berkas kapabilitas. [Konfigurasi Tauri](../src-tauri/tauri.conf.json) · [Kapabilitas jendela](../src-tauri/capabilities/main-window.json)

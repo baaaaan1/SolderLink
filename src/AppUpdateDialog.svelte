@@ -29,16 +29,18 @@
   const busy = $derived(phase === 'checking' || phase === 'downloading' || phase === 'installing');
   const action = $derived.by(() => {
     switch (phase) {
-      case 'check-error': return { label: messages.retryCheck, run: checkForUpdates };
-      case 'available': return { label: messages.download, run: downloadUpdate };
-      case 'download-error': return { label: messages.retryDownload, run: downloadUpdate };
-      case 'ready': return { label: messages.installAndRestart, run: installUpdate };
-      case 'install-error': return { label: messages.retryInstall, run: installUpdate };
+      case 'check-error': return { label: messages.retryCheck, run: checkForUpdates, icon: 'refresh-cw' } as const;
+      case 'available': return { label: messages.download, run: downloadUpdate, icon: 'download' } as const;
+      case 'download-error': return { label: messages.retryDownload, run: downloadUpdate, icon: 'download' } as const;
+      case 'ready': return { label: messages.installAndRestart, run: installUpdate, icon: 'rotate-ccw' } as const;
+      case 'install-error': return { label: messages.retryInstall, run: installUpdate, icon: 'rotate-ccw' } as const;
       default: return undefined;
     }
   });
   const status = $derived(messages.status[phase]);
   const failed = $derived(phase === 'check-error' || phase === 'download-error' || phase === 'install-error');
+  const statusIcon = $derived(busy ? 'loader-circle' : failed ? 'triangle-exclamation-point' :
+    phase === 'current' || phase === 'ready' ? 'circle-check' : phase === 'available' ? 'download' : 'info');
   const releaseNotes = $derived(update?.notes?.trim());
   const downloadPercent = $derived(totalBytes ? Math.min(100, Math.floor(100 * downloadedBytes / totalBytes)) : null);
   const downloadSize = $derived(new Intl.NumberFormat(locale, {
@@ -118,12 +120,12 @@
   bind:this={dialog}
   oncancel={(event) => { if (phase === 'installing') event.preventDefault(); }}
 >
-  <header class="update-header">
-    <div class="update-icon"><Icon name="refresh-cw" size={20} /></div>
+  <header class="dialog-header update-header">
+    <div class="update-icon"><Icon name="download" size={20} /></div>
     <h2 id="app-update-title">{messages.title}</h2>
   </header>
 
-  <div class="update-body">
+  <div class="dialog-body">
     <dl class="update-versions">
       <div>
         <dt>{messages.installedVersion}</dt>
@@ -137,9 +139,9 @@
       {/if}
     </dl>
 
-    <div class={['update-status', { failed, current: phase === 'current' }]} role="status" aria-atomic="true">
+    <div class={['update-status', { failed, current: phase === 'current' || phase === 'ready' }]} role="status" aria-atomic="true">
       <span class={['status-icon', { spinning: busy }]}>
-        <Icon name={busy ? 'refresh-cw' : phase === 'current' ? 'check' : 'info'} />
+        <Icon name={statusIcon} />
       </span>
       <div>
         <h3>{status.title}</h3>
@@ -169,12 +171,13 @@
     {/if}
   </div>
 
-  <footer class="update-actions">
+  <footer class="dialog-footer update-actions">
     <button type="button" disabled={phase === 'installing'} onclick={() => dialog.close()}>
       {phase === 'available' || phase === 'ready' ? messages.later : messages.close}
     </button>
     {#if action}
       <button class="update-primary" type="button" onclick={action.run}>
+        <Icon name={action.icon} />
         {action.label}
       </button>
     {/if}
@@ -182,25 +185,8 @@
 </dialog>
 
 <style>
-  .app-update-dialog {
-    width: min(460px, calc(100% - 24px));
-    max-height: calc(100dvh - 24px);
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .app-update-dialog[open] { display: flex; flex-direction: column; }
-
-  .update-header,
-  .update-actions {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 20px;
-  }
-
-  .update-header { border-bottom: 1px solid var(--border-divider); }
+  .app-update-dialog { --dialog-width: 460px; }
+  .update-header { display: flex; align-items: center; gap: 12px; }
   .update-header h2 { font-size: 19px; font-weight: 650; }
 
   .update-icon {
@@ -211,13 +197,6 @@
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-primary) 13%, var(--surface-panel));
     color: var(--accent-primary);
-  }
-
-  .update-body {
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 16px 20px;
   }
 
   .update-versions {
@@ -284,18 +263,20 @@
 
   .update-actions {
     justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
-    border-top: 1px solid var(--border-divider);
   }
 
   .update-actions button {
-    min-height: 34px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: 13px;
     font-weight: 600;
   }
 
   button.update-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border-color: var(--accent-primary);
     background: var(--accent-primary);
     color: var(--text-on-accent);
@@ -304,12 +285,13 @@
   .update-actions .update-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--accent-primary) 90%, var(--surface-app));
   }
+  .update-actions .update-primary:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-primary) 82%, var(--surface-app));
+  }
 
   .update-actions button:disabled { cursor: default; opacity: 0.6; }
 
   @media (height <= 380px) {
-    .update-header, .update-actions { padding-block: 10px; }
-    .update-body { padding-block: 12px; }
     .update-status { margin-top: 10px; }
     .release-notes { margin-top: 10px; padding-top: 8px; }
   }
