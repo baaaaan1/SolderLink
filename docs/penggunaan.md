@@ -74,7 +74,7 @@ Saat beralih dari T210 Link ke SolderLink, Windows mencatat keduanya sebagai ins
 
 ## Perbarui firmware stasiun
 
-Gunakan bootloader USB T210 v3 dan paket `.t210` v3 bertanda tangan Ed25519. Ambil kunci publik rilis resmi dalam format mentah 32 byte, lalu simpan sebagai `%LOCALAPPDATA%\id.abtoolkit.t210-link\t210-public.key`. Kunci harus sesuai dengan kunci yang tertanam di bootloader. Aplikasi menghentikan pembaruan jika kunci belum tersedia atau tanda tangan, panjang, maupun SHA-512 citra gagal diverifikasi.
+Gunakan bootloader USB T210 v3 dan pilih paket firmware resmi `.t210` v3. Rilis Windows SolderLink dengan kunci firmware tertanam memverifikasi tanda tangan Ed25519 paket secara otomatis sebelum menghubungi bootloader. Aplikasi menghentikan pembaruan jika tanda tangan, panjang, atau SHA-512 citra gagal diverifikasi.
 
 Di repositori T210-High-End, `pio run -e t210_usb_app` menghasilkan `firmware.bin`. Tim rilis mengemas dan menandatangani citra itu dengan `scripts/usb_update.py sign` sesuai `wiki/usb-update.md`. Kunci privat tetap di sistem rilis. Pilih paket `.t210` hasil penandatanganan di SolderLink. Jika file `.bin` dipilih, panel menjelaskan bahwa citra tersebut perlu dikemas dan ditandatangani terlebih dahulu.
 

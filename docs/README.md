@@ -14,7 +14,7 @@
 - 🛠️ [Jalankan aplikasi dari kode sumber](../README.md#mulai-cepat)
 - 🔎 [Baca referensi telemetri USB](telemetri-usb.md), termasuk [banner `device_info`](telemetri-usb.md#identitas-stasiun) dan [aturan tampilan data](telemetri-usb.md#kapan-data-muncul-di-monitor)
 - 🧪 [Jalankan pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis), [lihat cuplikan telemetri](pengujian.md#fixture-telemetri), atau [uji identitas firmware di Windows](pengujian.md#uji-identitas-firmware)
-- 📦 [Buat installer](rilis-windows.md#kompilasi-lokal), [siapkan penandatanganan](rilis-windows.md#siapkan-penandatanganan), atau [terbitkan rilis Windows](rilis-windows.md#terbitkan-rilis)
+- 📦 [Buat installer](rilis-windows.md#kompilasi-lokal), [siapkan updater aplikasi](rilis-windows.md#updater-aplikasi-desktop), [tanamkan kunci firmware](rilis-windows.md#verifikasi-firmware-t210), atau [terbitkan rilis Windows](rilis-windows.md#terbitkan-rilis)
 
 ## Alur data
 

@@ -10,6 +10,7 @@
 
 <!-- Catat perintah atau langkah, hasilnya, dan pengujian yang belum dijalankan. -->
 <!-- Untuk uji fisik, sertakan model stasiun, versi firmware dan Windows, serta kondisi USB Monitoring jika relevan. -->
+<!-- Untuk persiapan rilis, cantumkan versi aplikasi dan catat konfigurasi rilis yang masih diperlukan. -->
 
 ## Tangkapan layar
 
