@@ -25,7 +25,7 @@ export type FirmwareUpdateOutcome =
   | { status: 'serialBackupRequired'; uid: string };
 
 const firmwareErrorCodes = [
-  'keyMissing', 'keyUnreadable', 'keyInvalid', 'packageLegacy', 'packageFormat', 'packageLength',
+  'keyMissing', 'packageLegacy', 'packageFormat', 'packageLength',
   'packageTarget', 'packageVersion', 'packageSignature', 'packageDigest', 'packageLayout',
   'migrationRequired', 'protocolUnsupported', 'rollback', 'journalUnavailable', 'consentCancelled', 'consentExpired', 'device',
 ] as const;

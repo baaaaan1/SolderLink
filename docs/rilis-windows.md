@@ -2,7 +2,7 @@
 
 [← Indeks dokumentasi](README.md) · [Panduan pengujian](pengujian.md) · [Workflow rilis](../.github/workflows/release-windows.yml)
 
-[Kompilasi lokal](#kompilasi-lokal) · [Penandatanganan](#siapkan-penandatanganan) · [Penerbitan](#terbitkan-rilis)
+[🛠️ Kompilasi lokal](#kompilasi-lokal) · [🔑 Penandatanganan](#siapkan-penandatanganan) · [📦 Penerbitan](#terbitkan-rilis)
 
 ## Kompilasi lokal
 
@@ -13,7 +13,11 @@ Siapkan [prasyarat Windows](../README.md#prasyarat), lalu jalankan `npm ci` dari
 | Installer NSIS | `npm run tauri build` | `src-tauri/target/release/bundle/nsis/` |
 | Aplikasi debug dengan aset tertanam | `npm run tauri build -- --debug --no-bundle` | `src-tauri/target/debug/solderlink.exe` |
 
+Untuk menguji pemasangan firmware lewat USB dengan build lokal, isi `SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX` di sesi PowerShell sebelum build. Build lokal tanpa kunci tetap mendukung pemantauan. [Siapkan kunci firmware](#verifikasi-firmware-t210)
+
 ## Siapkan penandatanganan
+
+### Updater aplikasi desktop
 
 Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositori `baaaaan1/SolderLink`. Kedua aset tersebut perlu dapat diakses oleh aplikasi yang telah terpasang.
 
@@ -31,10 +35,23 @@ Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositor
    | Secret | `TAURI_SIGNING_PRIVATE_KEY` | Isi `t210-link.key` |
    | Secret | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Kata sandi, jika kunci dilindungi kata sandi |
 
+### Verifikasi firmware T210
+
+1. Ambil `t210-public.key` (raw 32 byte) dari tim rilis firmware T210. Gunakan kunci yang cocok dengan bootloader USB v3 yang didistribusikan. [Panduan penandatanganan firmware](https://github.com/baaaaan1/T210-High-End/blob/main/wiki/usb-update.md#siapkan-pasangan-kunci)
+2. Dari folder yang berisi file tersebut, ubah kunci menjadi 64 karakter heksadesimal.
+
+   ```powershell
+   $firmwareKeyPath = (Resolve-Path -LiteralPath 't210-public.key').Path
+   $firmwareKeyHex = [BitConverter]::ToString([IO.File]::ReadAllBytes($firmwareKeyPath)).Replace('-', '')
+   $firmwareKeyHex
+   ```
+
+3. Di GitHub **Settings → Secrets and variables → Actions**, simpan hasilnya sebagai **Variable** `SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX`. Workflow rilis menanamkan kunci ini ke aplikasi. Untuk build lokal, gunakan `$env:SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX = $firmwareKeyHex` di sesi yang sama.
+
 ## Terbitkan rilis
 
-1. Pilih versi yang belum pernah diterbitkan. Samakan versi aplikasi di `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, dan `src-tauri/tauri.conf.json`. Jalankan [pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis).
-2. Buat tag `vX.Y.Z` yang cocok dengan versi aplikasi dan isi anotasinya dengan catatan rilis. Ambil nomor versi dari konfigurasi Tauri dan sesuaikan isi catatannya.
+1. Gunakan versi baru dan samakan nilainya di `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, dan `src-tauri/tauri.conf.json`. Jalankan pemeriksaan otomatis dan ajukan pull request ke `main`. [Pengujian](pengujian.md#pemeriksaan-otomatis) · [Panduan kontribusi](../CONTRIBUTING.md#ajukan-pull-request)
+2. Setelah pull request digabung, perbarui checkout lokal `main`. Buat tag `vX.Y.Z` dari commit rilis di `main`, lalu tulis catatan rilis di anotasi tag.
 
    ```powershell
    $versiRilis = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
@@ -43,5 +60,5 @@ Aplikasi mengambil `latest.json` dan installer dari GitHub Releases di repositor
    git push origin "refs/tags/v$versiRilis"
    ```
 
-3. Tunggu workflow **Release Windows installer** selesai. Periksa draf di [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases). Pastikan installer NSIS x64, tanda tangan `.sig`, dan `latest.json` tersedia, lalu publikasikan sebagai **Latest**.
-4. Dari versi sebelumnya yang sudah mendukung updater, buka **Bantuan → Periksa Update…** atau **Help → Check for Updates…**. Setelah pemasangan dan mulai ulang, pastikan nomor versi di **Tentang** atau **About** sesuai dengan rilis baru.
+3. Tunggu workflow **Release Windows installer** selesai. Periksa installer NSIS x64, tanda tangan `.sig`, dan `latest.json` di draf rilis. Uji installer dengan paket `.t210` resmi sebelum menerbitkan draf sebagai **Latest**. [GitHub Releases](https://github.com/baaaaan1/SolderLink/releases) · [Uji firmware di Windows](pengujian.md#uji-pembaruan-firmware-di-windows)
+4. Dari versi sebelumnya yang sudah mendukung updater, buka **Bantuan → Periksa Update…** atau **Help → Check for Updates…**. Setelah mulai ulang, pastikan nomor versi di **Tentang** atau **About** sesuai rilis baru.

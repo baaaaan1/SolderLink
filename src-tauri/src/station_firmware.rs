@@ -1,10 +1,8 @@
-use std::fs::File;
-use std::io::{self, Read};
-use std::path::Path;
-
 use ring::{digest, signature};
 use serde::Serialize;
-use tauri::{async_runtime, ipc::Channel, AppHandle, Manager};
+#[cfg(windows)]
+use tauri::Manager;
+use tauri::{async_runtime, ipc::Channel, AppHandle};
 
 use crate::usb_telemetry::UsbIdentity;
 #[cfg(windows)]
@@ -19,14 +17,12 @@ const APP_BASE: u32 = 0x0800_5800;
 const CAPACITY: usize = 0x1_A000;
 const MANIFEST_SIZE: usize = 88;
 const SIGNED_MANIFEST_SIZE: usize = MANIFEST_SIZE + 64;
-const RELEASE_KEY_FILE: &str = "t210-public.key";
+const RELEASE_PUBLIC_KEY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/t210-public.key"));
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "code", content = "detail", rename_all = "camelCase")]
 pub(crate) enum UpdateError {
     KeyMissing,
-    KeyUnreadable(String),
-    KeyInvalid,
     PackageLegacy,
     PackageFormat,
     PackageLength,
@@ -48,21 +44,6 @@ impl From<String> for UpdateError {
     fn from(message: String) -> Self {
         Self::Device(message)
     }
-}
-
-fn read_release_key(path: &Path) -> Result<[u8; 32], UpdateError> {
-    let file = File::open(path).map_err(|error| match error.kind() {
-        io::ErrorKind::NotFound => UpdateError::KeyMissing,
-        _ => UpdateError::KeyUnreadable(error.to_string()),
-    })?;
-    let mut bytes = Vec::new();
-    file.take(33)
-        .read_to_end(&mut bytes)
-        .map_err(|error| UpdateError::KeyUnreadable(error.to_string()))?;
-    if bytes.iter().all(|byte| *byte == 0) {
-        return Err(UpdateError::KeyInvalid);
-    }
-    bytes.try_into().map_err(|_| UpdateError::KeyInvalid)
 }
 
 fn word(bytes: &[u8], index: usize) -> u32 {
@@ -124,13 +105,11 @@ impl<'a> Package<'a> {
     }
 }
 
-fn load_package<'a>(app: &AppHandle, bytes: &'a [u8]) -> Result<Package<'a>, UpdateError> {
+fn load_package(bytes: &[u8]) -> Result<Package<'_>, UpdateError> {
     Package::parse(bytes, || {
-        let directory = app
-            .path()
-            .app_local_data_dir()
-            .map_err(|error| UpdateError::KeyUnreadable(error.to_string()))?;
-        read_release_key(&directory.join(RELEASE_KEY_FILE))
+        RELEASE_PUBLIC_KEY
+            .try_into()
+            .map_err(|_| UpdateError::KeyMissing)
     })
 }
 
@@ -172,11 +151,8 @@ pub(crate) enum UpdateOutcome {
 }
 
 #[tauri::command]
-pub(crate) async fn validate_station_firmware(
-    app: AppHandle,
-    firmware: Vec<u8>,
-) -> Result<(), UpdateError> {
-    async_runtime::spawn_blocking(move || load_package(&app, &firmware).map(|_| ()))
+pub(crate) async fn validate_station_firmware(firmware: Vec<u8>) -> Result<(), UpdateError> {
+    async_runtime::spawn_blocking(move || load_package(&firmware).map(|_| ()))
         .await
         .map_err(|error| UpdateError::Device(error.to_string()))?
 }
@@ -191,7 +167,7 @@ pub(crate) async fn update_station_firmware(
     backed_up_uid: Option<String>,
 ) -> Result<UpdateOutcome, UpdateError> {
     async_runtime::spawn_blocking(move || {
-        let package = load_package(&app, &firmware)?;
+        let package = load_package(&firmware)?;
         #[cfg(windows)]
         return app.state::<UsbTelemetry>().with_firmware_update(|| {
             Ok(windows::install(
@@ -205,7 +181,14 @@ pub(crate) async fn update_station_firmware(
         })?;
         #[cfg(not(windows))]
         {
-            let _ = (package, port_name, recovery_uid, on_progress, backed_up_uid);
+            let _ = (
+                app,
+                package,
+                port_name,
+                recovery_uid,
+                on_progress,
+                backed_up_uid,
+            );
             Err(UpdateError::Device(
                 "Station firmware update is available on Windows".into(),
             ))
@@ -217,7 +200,7 @@ pub(crate) async fn update_station_firmware(
 
 #[cfg(windows)]
 mod windows {
-    use std::io::{BufRead, BufReader, ErrorKind, Write};
+    use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
     use std::thread;
     use std::time::{Duration, Instant};
 
@@ -1006,9 +989,29 @@ mod tests {
             .err(),
             Some(UpdateError::PackageSignature)
         );
+    }
+
+    #[test]
+    fn package_validation_uses_the_embedded_key() {
+        let embedded_hex: String = RELEASE_PUBLIC_KEY
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
         assert_eq!(
-            Package::parse(&bytes, || Err(UpdateError::KeyMissing)).err(),
-            Some(UpdateError::KeyMissing)
+            embedded_hex,
+            option_env!("SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX")
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+        );
+        let (bytes, test_key) = signed_package(APP_BASE + 9, 42);
+        let expected = match RELEASE_PUBLIC_KEY {
+            [] => Err(UpdateError::KeyMissing),
+            key if key == test_key => Ok(42),
+            _ => Err(UpdateError::PackageSignature),
+        };
+        assert_eq!(
+            load_package(&bytes).map(|package| package.version),
+            expected
         );
     }
 

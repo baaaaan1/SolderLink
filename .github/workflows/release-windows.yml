@@ -17,6 +17,7 @@ jobs:
     runs-on: windows-latest
     env:
       RUSTUP_TOOLCHAIN: stable
+      SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX: ${{ vars.SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,6 +45,9 @@ jobs:
           }
           if ([string]::IsNullOrWhiteSpace($env:UPDATER_PUBLIC_KEY)) {
             throw 'Set the TAURI_UPDATER_PUBLIC_KEY Actions variable before building a release.'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX)) {
+            throw 'Set the SOLDERLINK_T210_FIRMWARE_PUBLIC_KEY_HEX Actions variable before building a release.'
           }
           @{
             bundle = @{ createUpdaterArtifacts = $true }

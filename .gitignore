@@ -1,21 +1,28 @@
-# Dependensi, cache, dan hasil kompilasi frontend
+# Dependensi dan hasil build frontend
 /node_modules/
 /.npm/
 /.vite/
 /dist/
 *.tsbuildinfo
 
-# Hasil kompilasi, skema, dan konfigurasi lokal Rust/Tauri
+# Hasil build dan konfigurasi lokal Rust/Tauri
 /src-tauri/target/
 /src-tauri/gen/
 /src-tauri/.cargo/config
 /src-tauri/.cargo/config.toml
 
-# Artefak rilis dan kunci privat updater desktop
+# Artefak rilis
 /src-tauri/tauri.release.json
 /latest.json
+
+# Kunci penandatanganan dan salinan kunci lokal
+.keys/
+t210-signing.pem
+t210-public.key
 t210-link.key
+t210-link.key.pub
 solderlink.key
+solderlink.key.pub
 
 # Variabel lingkungan dan konfigurasi mesin lokal
 .env
@@ -25,23 +32,22 @@ solderlink.key
 !.env.example
 !.env.*.example
 
-# Log, data aplikasi, dan rekaman USB lokal
+# Log dan data aplikasi lokal
 *.log
 npm-debug.log*
 pnpm-debug.log*
 /window-placement.json
 /window-placement.*.tmp
 /station-usb-serials.txt
-# Simpan cuplikan untuk pengujian di src-tauri/tests/fixtures/.
+
+# Rekaman USB mentah. Simpan fixture terpilih di src-tauri/tests/fixtures/.
 /captures/
 
-# Riwayat dan berkas sementara editor
+# Berkas sementara editor dan metadata sistem operasi
 /.history/
 *.swp
 *.swo
 *~
-
-# Metadata sistem operasi
 Thumbs.db
 ehthumbs.db
 Desktop.ini

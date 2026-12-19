@@ -6,7 +6,6 @@ export type Locale = keyof typeof languages;
 
 const sourceLabels = { usb: 'Live USB', mock: 'Mock' };
 const viewLabels = { monitor: 'Monitor', firmware: 'Firmware' };
-const firmwareKeyPath = String.raw`%LOCALAPPDATA%\id.abtoolkit.t210-link\t210-public.key`;
 const monitorLabels = {
   actual: 'Actual',
   setpoint: 'Setpoint',
@@ -205,15 +204,13 @@ const english = {
     version: 'Firmware version',
     rearmHeater: { action: 'On the station, hold', instruction: 'and release it to rearm the heater.' },
     errors: {
-      keyMissing: `Place the trusted 32-byte public key at ${firmwareKeyPath}.`,
-      keyUnreadable: `Check that SolderLink can read the public key at ${firmwareKeyPath}.`,
-      keyInvalid: `Replace the key at ${firmwareKeyPath} with the trusted 32-byte raw public key.`,
+      keyMissing: 'This build cannot verify firmware packages. Install the official SolderLink release.',
       packageLegacy: 'This package uses the v1 or v2 format. Choose a signed v3 .t210 package.',
       packageFormat: 'The package format is invalid. Choose a signed v3 .t210 package.',
       packageLength: 'The package length is invalid. Download the signed v3 .t210 package again.',
       packageTarget: 'This package targets a different device. Choose a signed v3 package for the T210 High-End.',
       packageVersion: 'The firmware version declared in this package is unsupported.',
-      packageSignature: 'The package signature could not be verified with the configured public key.',
+      packageSignature: 'The package signature could not be verified. Choose an official T210 High-End firmware package.',
       packageDigest: 'The firmware content does not match the signed package digest. Download the package again.',
       packageLayout: 'The firmware image uses an incompatible T210 memory layout.',
       migrationRequired: 'This station requires a one-time migration to the signed v3 bootloader with ST-Link before USB updates.',
@@ -416,15 +413,13 @@ export const messagesByLocale: Record<Locale, Messages> = {
       version: 'Versi firmware',
       rearmHeater: { action: 'Pada stasiun, tahan tombol', instruction: 'lalu lepaskan untuk mengaktifkan kembali pemanas.' },
       errors: {
-        keyMissing: `Tempatkan kunci publik tepercaya berukuran 32 byte di ${firmwareKeyPath}.`,
-        keyUnreadable: `Pastikan SolderLink dapat membaca kunci publik di ${firmwareKeyPath}.`,
-        keyInvalid: `Ganti kunci di ${firmwareKeyPath} dengan kunci publik tepercaya dalam format mentah 32 byte.`,
+        keyMissing: 'Build ini tidak dapat memverifikasi paket firmware. Pasang rilis resmi SolderLink.',
         packageLegacy: 'Paket ini menggunakan format v1 atau v2. Pilih paket .t210 v3 bertanda tangan.',
         packageFormat: 'Format paket tidak valid. Pilih paket .t210 v3 bertanda tangan.',
         packageLength: 'Panjang paket tidak valid. Unduh ulang paket .t210 v3 bertanda tangan.',
         packageTarget: 'Paket ini ditujukan untuk perangkat lain. Pilih paket v3 bertanda tangan untuk T210 High-End.',
         packageVersion: 'Versi firmware yang tercantum dalam paket ini tidak didukung.',
-        packageSignature: 'Tanda tangan paket gagal diverifikasi dengan kunci publik yang dikonfigurasi.',
+        packageSignature: 'Tanda tangan paket tidak dapat diverifikasi. Pilih paket firmware resmi T210 High-End.',
         packageDigest: 'Isi firmware tidak cocok dengan digest paket bertanda tangan. Unduh ulang paket.',
         packageLayout: 'Citra firmware menggunakan tata letak memori yang tidak kompatibel dengan T210.',
         migrationRequired: 'Stasiun ini perlu dimigrasikan sekali ke bootloader v3 bertanda tangan dengan ST-Link sebelum dapat diperbarui melalui USB.',
