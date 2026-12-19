@@ -32,8 +32,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
-          SM_HOST: ${{ vars.SM_HOST }}
-          SM_KEYPAIR_ALIAS: ${{ vars.SM_KEYPAIR_ALIAS }}
         shell: pwsh
         run: |
           $version = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
@@ -47,24 +45,10 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:UPDATER_PUBLIC_KEY)) {
             throw 'Set the TAURI_UPDATER_PUBLIC_KEY Actions variable before building a release.'
           }
-          if ([string]::IsNullOrWhiteSpace($env:SM_HOST) -or [string]::IsNullOrWhiteSpace($env:SM_KEYPAIR_ALIAS)) {
-            throw 'Set the SM_HOST and SM_KEYPAIR_ALIAS Actions variables for Windows code signing.'
-          }
           @{
-            bundle = @{
-              createUpdaterArtifacts = $true
-              windows = @{
-                signCommand = @{
-                  cmd = 'smctl.exe'
-                  args = @(
-                    'sign', '--simple', '--input', '%1', '--keypair-alias', $env:SM_KEYPAIR_ALIAS.Trim(),
-                    '--digalg', 'SHA-256', '--exit-non-zero-on-fail'
-                  )
-                }
-              }
-            }
+            bundle = @{ createUpdaterArtifacts = $true }
             plugins = @{ updater = @{ pubkey = $env:UPDATER_PUBLIC_KEY.Trim() } }
-          } | ConvertTo-Json -Depth 6 | Set-Content -Path src-tauri/tauri.release.json -Encoding utf8
+          } | ConvertTo-Json -Depth 4 | Set-Content -Path src-tauri/tauri.release.json -Encoding utf8
           "version=$version" >> $env:GITHUB_OUTPUT
           $notes = git for-each-ref '--format=%(contents:subject)%0a%0a%(contents:body)' $env:GITHUB_REF
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -82,35 +66,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked --manifest-path src-tauri/Cargo.toml
 
-      - name: Install DigiCert signing client
-        uses: digicert/code-signing-software-trust-action@fae23a455ba4bde62b64fd7cb2f81ade788f5a95 # v1.2.1
-        with:
-          simple-signing-mode: true
-
-      - name: Prepare DigiCert client authentication
-        env:
-          SM_CLIENT_CERT_FILE_B64: ${{ secrets.SM_CLIENT_CERT_FILE_B64 }}
-          SM_CLIENT_CERT_PASSWORD: ${{ secrets.SM_CLIENT_CERT_PASSWORD }}
-          SM_API_KEY: ${{ secrets.SM_API_KEY }}
-        shell: pwsh
-        run: |
-          if (!$env:SM_CLIENT_CERT_FILE_B64 -or !$env:SM_CLIENT_CERT_PASSWORD -or !$env:SM_API_KEY) {
-            throw 'Set SM_CLIENT_CERT_FILE_B64, SM_CLIENT_CERT_PASSWORD and SM_API_KEY in Actions secrets.'
-          }
-          $certificate = Join-Path $env:RUNNER_TEMP 'solderlink-digicert-client.p12'
-          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:SM_CLIENT_CERT_FILE_B64))
-          "SM_CLIENT_CERT_FILE=$certificate" >> $env:GITHUB_ENV
-
       - name: Build and upload draft
-        id: bundle
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          SM_HOST: ${{ vars.SM_HOST }}
-          SM_API_KEY: ${{ secrets.SM_API_KEY }}
-          SM_CLIENT_CERT_PASSWORD: ${{ secrets.SM_CLIENT_CERT_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: SolderLink ${{ github.ref_name }}
@@ -119,33 +80,6 @@ jobs:
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
           args: --target x86_64-pc-windows-msvc --config src-tauri/tauri.release.json
-
-      - name: Remove DigiCert client certificate
-        if: always()
-        shell: pwsh
-        run: |
-          $certificate = Join-Path $env:RUNNER_TEMP 'solderlink-digicert-client.p12'
-          if (Test-Path -LiteralPath $certificate -PathType Leaf) {
-            Remove-Item -LiteralPath $certificate
-          }
-
-      - name: Verify Authenticode signatures
-        env:
-          ARTIFACT_PATHS: ${{ steps.bundle.outputs.artifactPaths }}
-        shell: pwsh
-        run: |
-          $installers = @($env:ARTIFACT_PATHS | ConvertFrom-Json | Where-Object { $_ -like '*-setup.exe' })
-          if ($installers.Count -ne 1) {
-            throw 'Expected one NSIS installer from the Tauri build.'
-          }
-          $files = @('src-tauri/target/x86_64-pc-windows-msvc/release/solderlink.exe', $installers[0])
-          foreach ($file in $files) {
-            $signature = Get-AuthenticodeSignature -LiteralPath $file
-            if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode' -or !$signature.TimeStamperCertificate) {
-              throw "Expected a valid timestamped Authenticode signature for ${file}. Status: $($signature.Status)."
-            }
-            Write-Host "$file signed by $($signature.SignerCertificate.Subject)"
-          }
 
       - name: Verify updater manifest
         env:
