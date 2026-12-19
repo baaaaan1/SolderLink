@@ -17,13 +17,20 @@ Parser mengabaikan CSV T210 Connect lama. [Cuplikan CSV lama](../src-tauri/tests
 
 ## Identitas stasiun
 
-Firmware dapat mengirim baris ASCII berikut dengan akhiran `\r\n` saat DTR aktif dan mengulanginya sekitar sekali per detik.
+Firmware yang mendukung `device_info` mengirim banner saat USB CDC siap dengan DTR aktif. Banner diulang sekitar sekali per detik saat TX tersedia, termasuk saat **USB Monitoring** dimatikan. SolderLink membaca banner secara pasif.
 
 ```text
-device_info model=T210 protocol=1 fw=t210_full_tuning_ref109
+device_info model=T210 protocol=1 fw=9
+device_info model=T210 protocol=1 fw=bench
 ```
 
-SolderLink menerima model `T210`, `T115`, `T245`, dan `T12` dengan versi format `protocol=1`. Kolom `fw` opsional dan berisi satu token ID firmware. Pesan identitas berlaku untuk koneksi USB yang sedang terbuka. Status dan grafik tetap mengikuti frame telemetri. Firmware lama yang belum mengirim identitas tetap dapat mengirim format telemetri yang didukung.
+| Kolom | Penggunaan di SolderLink |
+| --- | --- |
+| `model` | Model perangkat. Nilai yang didukung adalah `T210`, `T115`, `T245`, dan `T12`. |
+| `protocol` | Versi format banner. SolderLink menerima `1`. |
+| `fw` | Versi firmware atau ID profil. Nilai yang seluruhnya terdiri dari digit tampil dengan awalan `v`, misalnya `9` → `v9` dan `1000` → `v1000`. ID seperti `bench`, `bench_service`, atau `diagnostic_off` tampil apa adanya. Banner lama tanpa `fw` tetap diterima. |
+
+Parser mengumpulkan data hingga `\n`, membuang `\r` di akhir baris, lalu membaca token `key=value` setelah awalan `device_info `. Urutan token boleh berubah. Identitas berlaku selama koneksi USB tersebut dan dikosongkan saat putus. Status pembacaan dan grafik mengikuti frame telemetri. [Tampilan versi di Diagnostics](penggunaan.md#lihat-versi-firmware-stasiun)
 
 ## Contoh frame
 

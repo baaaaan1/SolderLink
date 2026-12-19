@@ -742,7 +742,7 @@ fn read_usb(
         on_event.send(event.into())
     };
     let mut check_port_at = connected_at + STALE_AFTER;
-    let mut last_frame_at = None;
+    let mut last_station_report_at = None;
     let mut last_device_info = None;
     let mut buffer = [0; 1024];
 
@@ -783,6 +783,7 @@ fn read_usb(
         {
             match frame {
                 UsbFrame::DeviceInfo(device_info) => {
+                    last_station_report_at = Some(now);
                     if last_device_info.as_ref() != Some(&device_info) {
                         last_device_info = Some(device_info.clone());
                         if on_event
@@ -794,7 +795,7 @@ fn read_usb(
                     }
                     continue;
                 }
-                UsbFrame::Diagnostic(_) => last_frame_at = Some(now),
+                UsbFrame::Diagnostic(_) => last_station_report_at = Some(now),
                 UsbFrame::Ui { .. } => {}
             }
             for event in reports.push(frame, now) {
@@ -806,7 +807,7 @@ fn read_usb(
         // A quick reboot can leave the same COM number visible while the old
         // handle times out. Only recycle a handle that already received data.
         if control.retry_enabled()
-            && last_frame_at.is_some_and(|last| now - last >= REOPEN_AFTER_SILENCE)
+            && last_station_report_at.is_some_and(|last| now - last >= REOPEN_AFTER_SILENCE)
         {
             return Err(format!("{port_name} stopped receiving station reports"));
         }
@@ -978,7 +979,7 @@ mod tests {
 
     #[test]
     fn device_info_is_separate_from_measurements_and_does_not_keep_them_fresh() {
-        let identity = "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109\r\n";
+        let identity = "device_info model=T210 protocol=1 fw=9\r\n";
         let mut decoder = FrameDecoder::default();
         let mut reports = UsbReports::default();
 
@@ -991,7 +992,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(event).unwrap(),
             serde_json::json!({
-                "deviceInfo": { "model": "T210", "firmware": "t210_full_tuning_ref109" }
+                "deviceInfo": { "model": "T210", "protocol": 1, "firmware": "9" }
             })
         );
 

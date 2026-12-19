@@ -5,19 +5,19 @@
 /dist/
 *.tsbuildinfo
 
-# Hasil kompilasi, skema, dan konfigurasi lokal Tauri/Rust
+# Hasil kompilasi, skema, dan konfigurasi lokal Rust/Tauri
 /src-tauri/target/
 /src-tauri/gen/
 /src-tauri/.cargo/config
 /src-tauri/.cargo/config.toml
 
-# Berkas yang dihasilkan saat rilis dan kunci privat updater
+# Artefak rilis dan kunci privat updater desktop
 /src-tauri/tauri.release.json
 /latest.json
 t210-link.key
 solderlink.key
 
-# Konfigurasi lokal dan variabel lingkungan
+# Variabel lingkungan dan konfigurasi mesin lokal
 .env
 .env.*
 *.local
@@ -25,7 +25,7 @@ solderlink.key
 !.env.example
 !.env.*.example
 
-# Log dan data lokal aplikasi
+# Log, data aplikasi, dan rekaman USB lokal
 *.log
 npm-debug.log*
 pnpm-debug.log*
@@ -35,13 +35,19 @@ pnpm-debug.log*
 # Simpan cuplikan untuk pengujian di src-tauri/tests/fixtures/.
 /captures/
 
-# Riwayat editor dan metadata sistem operasi
+# Riwayat dan berkas sementara editor
 /.history/
+*.swp
+*.swo
+*~
+
+# Metadata sistem operasi
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 .DS_Store
 
-# Panduan, skill, hook, dan data agen lokal
+# Panduan, skill, dan pengaturan agen lokal
 /AGENTS.md
 /.agent/
 /.agents/

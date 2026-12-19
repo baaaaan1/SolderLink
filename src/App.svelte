@@ -232,6 +232,8 @@
       return [capture];
     }
 
+    const firmware = usbDeviceInfo?.firmware;
+    const firmwareLabel = firmware && /^[0-9]+$/.test(firmware) ? `v${firmware}` : firmware;
     const showNextionPower = usbRuntime || hasReading(plot.usb?.heaterDutyPercent);
     const groups: DiagnosticGroup[] = [
       {
@@ -250,6 +252,7 @@
         icon: 'microchip',
         readings: [
           { label: monitor.stationModel, value: usbDeviceInfo?.model },
+          { label: messages.firmware.version, value: firmwareLabel },
           { label: monitor.usbSession, value: usbRuntime?.session },
           { label: monitor.heatAllowed, value: diagnosticToggle(usbRuntime?.heatAllowed, monitor.allowed, monitor.blocked) },
           { label: monitor.systemCondition, value: usbUi?.stateText },

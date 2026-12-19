@@ -2,7 +2,7 @@
 
 [← Indeks dokumentasi](README.md) · [Panduan kontribusi](../CONTRIBUTING.md) · [Telemetri USB](telemetri-usb.md) · [Rilis Windows](rilis-windows.md)
 
-[Pemeriksaan otomatis](#pemeriksaan-otomatis) · [Fixture](#fixture-telemetri) · [Uji Diagnostics](#uji-tampilan-diagnostics) · [Uji Live USB](#uji-live-usb-di-windows) · [Uji firmware](#uji-pembaruan-firmware-di-windows) · [Catatan bilah judul](#catatan-verifikasi-bilah-judul)
+[Pemeriksaan otomatis](#pemeriksaan-otomatis) · [Fixture](#fixture-telemetri) · [Uji Diagnostics](#uji-tampilan-diagnostics) · [Uji Live USB](#uji-live-usb-di-windows) · [Uji identitas firmware](#uji-identitas-firmware) · [Uji pembaruan firmware](#uji-pembaruan-firmware-di-windows) · [Catatan bilah judul](#catatan-verifikasi-bilah-judul)
 
 ## Pemeriksaan otomatis
 
@@ -15,7 +15,9 @@ Jalankan perintah berikut di PowerShell dari direktori yang tercantum setelah me
 | Format Rust | `src-tauri/` | `cargo fmt --check` |
 | Tes Rust | `src-tauri/` | `cargo test --locked` |
 
-Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pemasangan frame, logika sambung ulang, label port COM, serta pemulihan ukuran dan posisi jendela. Tes updater memeriksa paket v3, perubahan manifest, tanda tangan atau citra, kunci yang hilang atau salah, penolakan paket v1/v2, batas versi jurnal, ACK CDC setelah persetujuan dan konfirmasi pemanas OFF, serta pemulihan transfer HID dengan transport simulasi.
+Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pemasangan frame, logika sambung ulang, label port COM, serta pemulihan ukuran dan posisi jendela. Tes banner `device_info` mencakup data yang terbagi antarbacaan USB, versi numerik, ID profil, dan telemetri yang kedaluwarsa meski banner masih diterima.
+
+Tes updater memeriksa paket v3, perubahan manifest, tanda tangan atau citra, kunci yang hilang atau salah, penolakan paket v1/v2, batas versi jurnal, ACK CDC setelah persetujuan dan konfirmasi pemanas OFF, serta pemulihan transfer HID dengan transport simulasi.
 
 ## Fixture telemetri
 
@@ -38,9 +40,17 @@ Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pem
 1. Aktifkan **USB Monitoring** pada stasiun, sambungkan kabel, lalu pilih port dan sambungkan dari menu **Koneksi**.
 2. Periksa indikator **Terhubung** dan pembacaan **Diagnostics**. Jika pembacaan belum tersedia, pastikan nilainya tampil sebagai `—`.
 3. Cabut dan pasang kembali kabel dengan **Sambung Ulang Otomatis** nonaktif. Pilih **Segarkan**, pastikan nomor COM, lalu pilih **Sambungkan**.
-4. Ulangi dengan **Sambung Ulang Otomatis** aktif pada nomor COM yang sama dan pada nomor berbeda. Periksa bahwa aplikasi kembali ke **Terhubung** dan menampilkan nomor COM yang aktif. Pada firmware yang mengirim `device_info`, periksa bahwa model muncul kembali setelah sambung ulang. Pada firmware lama, periksa status **Model belum dikenal**. Ulangi dengan membuka aplikasi saat stasiun belum dicolok.
+4. Ulangi dengan **Sambung Ulang Otomatis** aktif pada nomor COM yang sama dan pada nomor berbeda. Periksa bahwa aplikasi kembali ke **Terhubung** dan menampilkan nomor COM yang aktif. Ulangi dengan membuka aplikasi saat stasiun belum dicolok.
 
 Catat versi aplikasi, Windows, build firmware, dan nomor COM saat melaporkan hasil.
+
+### Uji identitas firmware
+
+1. Sambungkan stasiun yang mengirim `device_info`. Di **Monitor → Diagnostics → Station**, cocokkan model dan versi dengan firmware yang dipasang. Periksa awalan `v` untuk versi numerik dan tampilan ID profil apa adanya.
+2. Aktifkan **Sambung Ulang Otomatis**, lalu matikan **USB Monitoring** pada stasiun. Tunggu lebih dari tiga detik. Pastikan model dan versi masih tampil, grafik berhenti menerima sampel baru, dan aplikasi tidak membuka ulang port selama banner masih diterima.
+3. Putuskan koneksi atau cabut kabel. Pastikan model dan versi hilang. Sambungkan kembali dan pastikan keduanya muncul dari banner sesi baru, termasuk saat **USB Monitoring** masih mati.
+
+[Format banner `device_info`](telemetri-usb.md#identitas-stasiun)
 
 ## Uji pembaruan firmware di Windows
 

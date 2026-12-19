@@ -1,32 +1,30 @@
 # SolderLink
 
-SolderLink adalah aplikasi desktop Windows untuk memantau suhu dan daya pemanas serta mendiagnosis koneksi stasiun solder ABToolkit. Aplikasi ini ditujukan untuk lini **T210, T115, T245, dan T12**. Dukungan **Live USB** saat ini tersedia untuk **T210 High-End**.
-
-[![Rilis Windows x64](https://img.shields.io/badge/Rilis-Windows%20x64-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/SolderLink/releases/latest)
+[![Unduh untuk Windows x64](https://img.shields.io/badge/Unduh-Windows%20x64-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/baaaaan1/SolderLink/releases/latest)
+[![Status workflow rilis Windows](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml/badge.svg?event=push)](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-087E8B?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-C4380B?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/docs/svelte/overview)
 [![Rust](https://img.shields.io/badge/Rust-Monitor%20USB-2D2D2D?style=flat-square&logo=rust&logoColor=white)](src-tauri/Cargo.toml)
-[![Status workflow rilis Windows](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml/badge.svg?event=push)](https://github.com/baaaaan1/SolderLink/actions/workflows/release-windows.yml)
+
+SolderLink adalah aplikasi desktop Windows untuk memantau suhu dan daya pemanas serta memeriksa koneksi stasiun solder ABToolkit. Aplikasi ini ditujukan untuk lini **T210, T115, T245, dan T12**. Saat ini, **Live USB** mendukung **T210 High-End**.
 
 [📦 Instalasi](#instalasi) · [🔌 Penggunaan](#penggunaan) · [📚 Dokumentasi](#dokumentasi) · [🛠️ Pengembangan](#pengembangan) · [🤝 Kontribusi](#kontribusi)
 
 ## Instalasi
 
-Jika rilis terbaru masih bernama **T210 Link**, gunakan kode sumber untuk menjalankan SolderLink. [Jalankan dari kode sumber](#mulai-cepat) · [Buat installer lokal](docs/rilis-windows.md#kompilasi-lokal)
-
-1. Pilih rilis **SolderLink** di GitHub. [Rilis terbaru](https://github.com/baaaaan1/SolderLink/releases/latest)
+1. Buka halaman rilis dan pilih versi **SolderLink** yang ingin dipasang. [Rilis terbaru di GitHub](https://github.com/baaaaan1/SolderLink/releases/latest)
 2. Di bagian **Assets**, unduh dan jalankan installer **Windows x64** (`.exe`).
-3. Buka **SolderLink** dari menu Start. Pilih **View → Language → Bahasa Indonesia** untuk mengikuti nama menu di panduan ini.
+3. Buka **SolderLink** dari menu Start. Untuk mengikuti nama menu di panduan ini, pilih **View → Language → Bahasa Indonesia**.
 
-[Semua rilis](https://github.com/baaaaan1/SolderLink/releases) · [Beralih dari T210 Link](docs/penggunaan.md#perbarui-aplikasi)
+[Semua rilis](https://github.com/baaaaan1/SolderLink/releases) · [Beralih dari T210 Link](docs/penggunaan.md#perbarui-aplikasi) · [Buat installer lokal](docs/rilis-windows.md#kompilasi-lokal)
 
 ## Penggunaan
 
-- 🧪 **Tanpa stasiun.** Pilih **Koneksi → Mock** untuk mencoba grafik suhu dan daya pemanas. [Panduan simulasi](docs/penggunaan.md#coba-simulasi)
-- 🔌 **Dengan T210 High-End.** Aktifkan **USB Monitoring** di stasiun. Di SolderLink, pilih **Koneksi → Live USB**, pilih port di **COM Ports**, lalu pilih **Sambungkan**. [Koneksi USB dan sambung ulang](docs/penggunaan.md#hubungkan-stasiun-melalui-usb)
-- 📈 **Baca hasil.** Di **Monitor**, buka **Diagnostics** untuk melihat metrik dan pesan koneksi. Pilih **Jeda** untuk menahan tampilan saat perekaman berlanjut. [Grafik dan diagnostik](docs/penggunaan.md#baca-grafik-dan-diagnostik)
+- 🧪 **Coba tanpa stasiun.** Pilih **Koneksi → Mock** untuk mencoba grafik suhu dan daya pemanas. [Panduan simulasi](docs/penggunaan.md#coba-simulasi)
+- 🔌 **Hubungkan T210 High-End.** Pilih **Koneksi → Live USB**, pilih port di **COM Ports**, lalu pilih **Sambungkan**. Aktifkan **USB Monitoring** pada stasiun untuk mengisi grafik. [Koneksi USB dan sambung ulang](docs/penggunaan.md#hubungkan-stasiun-melalui-usb)
+- 📈 **Baca grafik dan versi firmware.** Di **Monitor**, buka **Diagnostics → Station** untuk melihat identitas yang dilaporkan stasiun. Pilih **Jeda** untuk menahan grafik saat perekaman berlanjut. [Grafik dan diagnostik](docs/penggunaan.md#baca-grafik-dan-diagnostik)
 
-**Pembaruan** · [Aplikasi desktop dari GitHub Releases](docs/penggunaan.md#perbarui-aplikasi) · [Firmware stasiun melalui USB](docs/penggunaan.md#perbarui-firmware-stasiun)
+🔄 [Perbarui aplikasi desktop dari GitHub Releases](docs/penggunaan.md#perbarui-aplikasi) · [Perbarui firmware stasiun melalui USB](docs/penggunaan.md#perbarui-firmware-stasiun)
 
 ## Dokumentasi
 
@@ -58,7 +56,7 @@ npm ci
 npm run tauri dev
 ```
 
-Jalankan `npm run check` untuk memeriksa frontend. [Daftar pemeriksaan dan pengujian](docs/pengujian.md#pemeriksaan-otomatis)
+Jalankan `npm run check` dari akar repositori untuk memeriksa frontend. Jalankan `cargo fmt --check` dan `cargo test --locked` dari `src-tauri/` untuk memeriksa Rust. [Panduan pengujian](docs/pengujian.md#pemeriksaan-otomatis)
 
 ### Struktur proyek
 

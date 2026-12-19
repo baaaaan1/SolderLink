@@ -9,7 +9,7 @@
 ## Verifikasi
 
 <!-- Catat perintah atau langkah, hasilnya, dan pengujian yang belum dijalankan. -->
-<!-- Untuk uji fisik, sertakan model stasiun, versi firmware, dan versi Windows. -->
+<!-- Untuk uji fisik, sertakan model stasiun, versi firmware dan Windows, serta kondisi USB Monitoring jika relevan. -->
 
 ## Tangkapan layar
 
