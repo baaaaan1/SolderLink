@@ -2,7 +2,7 @@
 
 [← Indeks dokumentasi](README.md) · [Referensi telemetri USB](telemetri-usb.md)
 
-[🧪 Simulasi](#coba-simulasi) · [🔌 Koneksi USB](#hubungkan-stasiun-melalui-usb) · [📈 Grafik dan diagnostik](#baca-grafik-dan-diagnostik) · [Tampilan](#atur-tampilan) · [⌨️ Pintasan keyboard](#pintasan-keyboard) · [Pembaruan aplikasi](#perbarui-aplikasi) · [Pembaruan firmware](#perbarui-firmware-stasiun)
+[🧪 Simulasi](#coba-simulasi) · [🔌 Koneksi USB](#hubungkan-stasiun-melalui-usb) · [📈 Grafik dan diagnostik](#baca-grafik-dan-diagnostik) · [🏷️ Versi firmware](#lihat-versi-firmware-stasiun) · [Tampilan](#atur-tampilan) · [⌨️ Pintasan keyboard](#pintasan-keyboard) · [Pembaruan aplikasi](#perbarui-aplikasi) · [Pembaruan firmware](#perbarui-firmware-stasiun)
 
 Bahasa antarmuka bawaan adalah bahasa Inggris. Untuk mengikuti nama menu di panduan ini, pilih **View → Language → Bahasa Indonesia**. Pilihan bahasa tersimpan dan langsung berlaku.
 
@@ -12,9 +12,9 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 
 ## Hubungkan stasiun melalui USB
 
-1. Sambungkan T210 High-End dengan firmware yang mengirim telemetri yang didukung. Aktifkan **USB Monitoring** di halaman **General** pada stasiun. [Format telemetri yang didukung](telemetri-usb.md#format-yang-didukung)
+1. Sambungkan T210 High-End melalui USB. Untuk melihat grafik, aktifkan **USB Monitoring** di halaman **General** pada stasiun. [Format telemetri yang didukung](telemetri-usb.md#format-yang-didukung)
 2. Pilih **Koneksi → Live USB**, lalu pilih port stasiun di **Koneksi → COM Ports**. Jika stasiun sudah dikenal, aplikasi memilih portnya saat tersedia. Pada koneksi pertama, aplikasi memilih port secara otomatis jika hanya satu port terdeteksi. Pilih **Segarkan** untuk memperbarui daftar port.
-3. Pilih **Koneksi → Sambungkan** dan buka **Monitor**. Setelah menerima frame valid, aplikasi mengingat unit yang memiliki serial USB. Jika firmware mengirim identitas, status menampilkan modelnya, misalnya **Terhubung · T210 · COM4**. Firmware lama tetap bisa terhubung dengan status **Model belum dikenal**. Jika koneksi bermasalah, periksa **USB Error** di **Diagnostics**.
+3. Pilih **Koneksi → Sambungkan** dan buka **Monitor**. Setelah menerima laporan telemetri valid, aplikasi mengingat unit yang memiliki nomor seri USB. Jika firmware mengirim identitas, status menampilkan modelnya, misalnya **Terhubung · T210 · COM4**. Jika koneksi bermasalah, periksa **USB Error** di **Diagnostics**.
 
 ### Sambungkan kembali
 
@@ -29,6 +29,12 @@ Aplikasi membuka **Monitor** dalam mode **Live USB**. Pilih **Koneksi → Mock**
 - Pada panel sempit, pilih grup bacaan yang ingin dilihat atau pilih **Semua grup**. SolderLink mengingat pilihan terakhir saat dibuka ulang. Jika isi melebihi ruang yang tersedia, gulir di dalam panel agar grafik tetap terlihat. Dengan keyboard, gunakan **Tab** untuk memfokuskan isi panel, lalu gunakan tombol panah untuk menggulir.
 - Pada **Mock**, grup **Capture** menampilkan durasi riwayat dan laju sampel. Pada **Live USB**, panel dapat menampilkan estimasi tegangan suplai. Frame pasangan `t210_ui` menyediakan pembacaan **Power** dan informasi baca-saja seperti pengaturan standby, buzzer, mode daya, dan memori M1–M5.
 - Pembacaan yang belum tersedia tampil sebagai `—`. Grafik menampilkan celah saat sampel hilang atau kedaluwarsa. Lihat sumber pengukuran dan format yang didukung di [referensi telemetri USB](telemetri-usb.md).
+
+### Lihat versi firmware stasiun
+
+Buka **Monitor → Diagnostics → Station** dan lihat **Versi firmware**. Rilis bernomor muncul dengan awalan `v`, misalnya `v9` atau `v1000`. ID profil seperti `bench`, `bench_service`, dan `diagnostic_off` tampil apa adanya.
+
+Pada firmware yang mengirim `device_info`, versi tetap tersedia saat **USB Monitoring** dimatikan. Saat koneksi terputus, model dan versi dikosongkan. Firmware lama tanpa banner masih bisa mengirim telemetri yang didukung. [Format banner `device_info`](telemetri-usb.md#identitas-stasiun)
 
 ## Atur tampilan
 
@@ -81,8 +87,12 @@ Migrasi dari bootloader v1 atau v2 memerlukan pemasangan ulang satu kali melalui
 
 Jika pembaruan terputus dan stasiun masih berada dalam bootloader HID v3, pilih **Pemulihan USB**. Jika aplikasi stasiun masih bisa berjalan dan diperlukan masuk ke HID secara manual, tahan **OK** saat menyalakan stasiun dan lepaskan setelah perangkat masuk HID. Pilih nomor seri stasiun dari daftar **Nomor seri USB tersimpan** atau ketik secara manual, lalu pilih **Pasang lewat Pemulihan** dengan paket v3 yang sesuai.
 
-Bootloader mengizinkan pemasangan ulang versi yang sama dan menolak versi di bawah batas jurnal. Jurnal yang tidak valid atau sudah penuh saat perlu menaikkan versi memerlukan servis melalui ST-Link.
-
 Jika aplikasi gagal menyimpan nomor seri saat memeriksa pembaruan, gunakan **Salin nomor seri** untuk mencatatnya sebelum memilih untuk mencoba simpan lagi atau melanjutkan pemasangan.
 
 Salinan lokal juga bisa dibuka dari bilah alamat File Explorer dengan menempel `%LOCALAPPDATA%\id.abtoolkit.t210-link\station-usb-serials.txt`. File ini berisi satu nomor seri USB unik per baris. Aplikasi mencatatnya setelah menerima laporan Live USB yang valid atau saat mengenali stasiun pada alur pembaruan firmware.
+
+### Batas versi firmware
+
+Bootloader di MCU mengizinkan pemasangan ulang versi yang sama. Paket di bawah batas versi yang tersimpan di stasiun ditolak, termasuk lewat **Pemulihan USB**. SolderLink juga memeriksa versi paket sebelum transfer. Jika batasnya sudah `v9`, paket `v8` ditolak dan paket `v9` bisa dipasang ulang.
+
+Jurnal versi yang tidak valid atau sudah penuh saat perlu menaikkan versi memerlukan servis melalui ST-Link.

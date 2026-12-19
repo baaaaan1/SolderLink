@@ -72,6 +72,7 @@ pub(crate) enum StationModel {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct UsbDeviceInfo {
     model: StationModel,
+    protocol: u8,
     firmware: Option<String>,
 }
 
@@ -151,9 +152,12 @@ impl FrameDecoder {
 }
 
 fn parse_line(line: &str) -> Option<UsbFrame> {
+    let line = line.strip_suffix('\r').unwrap_or(line);
+    if let Some(fields) = line.strip_prefix("device_info ") {
+        return parse_device_info(fields).map(UsbFrame::DeviceInfo);
+    }
     let mut fields = line.split_ascii_whitespace().peekable();
     match fields.next()? {
-        "device_info" => parse_device_info(fields).map(UsbFrame::DeviceInfo),
         "main_off_only" => parse_diagnostic(fields).map(UsbFrame::Diagnostic),
         "t210_status" if fields.next()? == "v=2" => {
             parse_status_v2(fields).map(UsbFrame::Diagnostic)
@@ -166,31 +170,40 @@ fn parse_line(line: &str) -> Option<UsbFrame> {
     }
 }
 
-fn parse_device_info<'a>(mut fields: impl Iterator<Item = &'a str>) -> Option<UsbDeviceInfo> {
-    let model = match field(&mut fields, "model=")? {
+fn parse_device_info(fields: &str) -> Option<UsbDeviceInfo> {
+    let (mut model, mut protocol, mut firmware) = (None, None, None);
+    for token in fields.split_ascii_whitespace() {
+        let (key, value) = token.split_once('=')?;
+        if key.is_empty() || value.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic())
+        {
+            return None;
+        }
+        let slot = match key {
+            "model" => &mut model,
+            "protocol" => &mut protocol,
+            "fw" => &mut firmware,
+            _ => continue,
+        };
+        if slot.replace(value).is_some() {
+            return None;
+        }
+    }
+    let model = match model? {
         "T210" => StationModel::T210,
         "T115" => StationModel::T115,
         "T245" => StationModel::T245,
         "T12" => StationModel::T12,
         _ => return None,
     };
-    if fields.next()? != "protocol=1" {
-        return None;
-    }
-    let firmware = match fields.next() {
-        None => None,
-        Some(token) => {
-            let value = token.strip_prefix("fw=")?;
-            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_graphic()) {
-                return None;
-            }
-            Some(value.to_owned())
-        }
+    let protocol = match protocol? {
+        "1" => 1,
+        _ => return None,
     };
-    if fields.next().is_some() {
-        return None;
-    }
-    Some(UsbDeviceInfo { model, firmware })
+    Some(UsbDeviceInfo {
+        model,
+        protocol,
+        firmware: firmware.map(str::to_owned),
+    })
 }
 
 fn parse_status_v2<'a>(mut fields: impl Iterator<Item = &'a str>) -> Option<UsbDiagnosticFrame> {
@@ -576,7 +589,7 @@ mod tests {
     #[test]
     fn decodes_device_info_and_telemetry_across_serial_reads() {
         let wire = format!(
-            "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109\r\n{}\r\n",
+            "device_info model=T210 protocol=1 fw=9\r\n{}\r\n",
             fresh_report()
         );
         let mut decoder = FrameDecoder::default();
@@ -590,7 +603,8 @@ mod tests {
             [
                 UsbFrame::DeviceInfo(UsbDeviceInfo {
                     model: StationModel::T210,
-                    firmware: Some("t210_full_tuning_ref109".into()),
+                    protocol: 1,
+                    firmware: Some("9".into()),
                 }),
                 UsbFrame::Diagnostic(expected_sample()),
             ]
@@ -609,15 +623,30 @@ mod tests {
                 parse_line(&format!("device_info model={code} protocol=1")),
                 Some(UsbFrame::DeviceInfo(UsbDeviceInfo {
                     model,
+                    protocol: 1,
                     firmware: None,
                 }))
             );
         }
+        for firmware in ["1000", "bench", "bench_service", "diagnostic_off"] {
+            assert_eq!(
+                parse_line(&format!(
+                    "device_info fw={firmware} protocol=1 extra=value model=T210"
+                )),
+                Some(UsbFrame::DeviceInfo(UsbDeviceInfo {
+                    model: StationModel::T210,
+                    protocol: 1,
+                    firmware: Some(firmware.into()),
+                }))
+            );
+        }
         for invalid in [
+            " device_info model=T210 protocol=1 fw=9",
             "device_info model=T999 protocol=1",
             "device_info model=T210",
             "device_info model=T210 protocol=2",
             "device_info model=T210 protocol=1 fw=",
+            "device_info model=T210 protocol=1 fw=9 fw=1000",
             "device_info model=T210 protocol=1 fw=versié",
             "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109 ABORTED",
         ] {

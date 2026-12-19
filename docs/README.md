@@ -6,14 +6,14 @@
 
 - 📦 [Pasang SolderLink di Windows](../README.md#instalasi)
 - 🔌 [Hubungkan stasiun](penggunaan.md#hubungkan-stasiun-melalui-usb) atau [coba simulasi](penggunaan.md#coba-simulasi)
-- 📈 [Baca grafik dan Diagnostics](penggunaan.md#baca-grafik-dan-diagnostik) atau [lihat pintasan keyboard](penggunaan.md#pintasan-keyboard)
-- 🔄 [Perbarui aplikasi desktop](penggunaan.md#perbarui-aplikasi) atau [firmware stasiun](penggunaan.md#perbarui-firmware-stasiun)
+- 📈 [Baca grafik dan Diagnostics](penggunaan.md#baca-grafik-dan-diagnostik), [lihat versi firmware](penggunaan.md#lihat-versi-firmware-stasiun), atau [lihat pintasan keyboard](penggunaan.md#pintasan-keyboard)
+- 🔄 [Perbarui aplikasi desktop](penggunaan.md#perbarui-aplikasi), [pasang firmware stasiun](penggunaan.md#perbarui-firmware-stasiun), atau [periksa batas versi USB](penggunaan.md#batas-versi-firmware)
 
 ## Untuk pengembang
 
 - 🛠️ [Jalankan aplikasi dari kode sumber](../README.md#mulai-cepat)
-- 🔎 [Baca referensi telemetri USB](telemetri-usb.md), termasuk [format yang didukung](telemetri-usb.md#format-yang-didukung) dan [aturan tampilan data](telemetri-usb.md#kapan-data-muncul-di-monitor)
-- 🧪 [Jalankan pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis), [lihat cuplikan telemetri](pengujian.md#fixture-telemetri), atau [uji Live USB di Windows](pengujian.md#uji-live-usb-di-windows)
+- 🔎 [Baca referensi telemetri USB](telemetri-usb.md), termasuk [banner `device_info`](telemetri-usb.md#identitas-stasiun) dan [aturan tampilan data](telemetri-usb.md#kapan-data-muncul-di-monitor)
+- 🧪 [Jalankan pemeriksaan otomatis](pengujian.md#pemeriksaan-otomatis), [lihat cuplikan telemetri](pengujian.md#fixture-telemetri), atau [uji identitas firmware di Windows](pengujian.md#uji-identitas-firmware)
 - 📦 [Buat installer](rilis-windows.md#kompilasi-lokal), [siapkan penandatanganan](rilis-windows.md#siapkan-penandatanganan), atau [terbitkan rilis Windows](rilis-windows.md#terbitkan-rilis)
 
 ## Alur data

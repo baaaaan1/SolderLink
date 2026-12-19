@@ -75,8 +75,9 @@ export interface UsbTelemetryEvent {
 }
 
 export interface UsbDeviceInfo {
-  model?: 'T210' | 'T115' | 'T245' | 'T12' | null;
-  firmware?: string | null;
+  model: 'T210' | 'T115' | 'T245' | 'T12';
+  protocol: 1;
+  firmware: string | null;
 }
 
 export type UsbMonitorEvent = UsbTelemetryEvent | { deviceInfo: UsbDeviceInfo };

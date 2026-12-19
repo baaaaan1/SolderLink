@@ -10,7 +10,7 @@ Cari laporan serupa di [GitHub Issues](https://github.com/baaaaan1/SolderLink/is
 
 - Gunakan judul yang menyebut bagian aplikasi dan gejalanya. Tulis langkah untuk mengulang masalah, hasil yang muncul, dan hasil yang diharapkan.
 - Cantumkan versi SolderLink dan Windows. Versi aplikasi tersedia di **Bantuan → Tentang** atau **Help → About**.
-- Untuk **Live USB**, sertakan build firmware, nomor port COM, dan pesan **Diagnostics** yang relevan. Untuk pembaruan firmware, sertakan tahap terakhir yang ditampilkan aplikasi. Lampirkan tangkapan layar jika membantu menjelaskan masalah.
+- Untuk **Live USB**, sertakan model stasiun, nomor port COM, kondisi **USB Monitoring**, dan pesan **Diagnostics** yang relevan. Jika tersedia, salin versi dari **Diagnostics → Station**. Untuk pembaruan firmware, sertakan tahap terakhir yang ditampilkan aplikasi. [Cara melihat versi firmware](docs/penggunaan.md#lihat-versi-firmware-stasiun)
 - Samarkan nomor seri perangkat dan data pribadi dalam lampiran yang akan dipublikasikan.
 
 ## Ajukan pull request
