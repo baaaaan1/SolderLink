@@ -74,6 +74,8 @@ pub(crate) struct UsbDeviceInfo {
     model: StationModel,
     protocol: u8,
     firmware: Option<String>,
+    cal: Option<String>,
+    ver: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -172,6 +174,7 @@ fn parse_line(line: &str) -> Option<UsbFrame> {
 
 fn parse_device_info(fields: &str) -> Option<UsbDeviceInfo> {
     let (mut model, mut protocol, mut firmware) = (None, None, None);
+    let (mut cal, mut ver) = (None, None);
     for token in fields.split_ascii_whitespace() {
         let (key, value) = token.split_once('=')?;
         if key.is_empty() || value.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic())
@@ -182,6 +185,8 @@ fn parse_device_info(fields: &str) -> Option<UsbDeviceInfo> {
             "model" => &mut model,
             "protocol" => &mut protocol,
             "fw" => &mut firmware,
+            "cal" => &mut cal,
+            "ver" => &mut ver,
             _ => continue,
         };
         if slot.replace(value).is_some() {
@@ -203,6 +208,8 @@ fn parse_device_info(fields: &str) -> Option<UsbDeviceInfo> {
         model,
         protocol,
         firmware: firmware.map(str::to_owned),
+        cal: cal.map(str::to_owned),
+        ver: ver.map(str::to_owned),
     })
 }
 
@@ -589,7 +596,7 @@ mod tests {
     #[test]
     fn decodes_device_info_and_telemetry_across_serial_reads() {
         let wire = format!(
-            "device_info model=T210 protocol=1 fw=9\r\n{}\r\n",
+            "device_info model=T210 protocol=1 fw=11 cal=Nepto ver=1\r\n{}\r\n",
             fresh_report()
         );
         let mut decoder = FrameDecoder::default();
@@ -604,7 +611,9 @@ mod tests {
                 UsbFrame::DeviceInfo(UsbDeviceInfo {
                     model: StationModel::T210,
                     protocol: 1,
-                    firmware: Some("9".into()),
+                    firmware: Some("11".into()),
+                    cal: Some("Nepto".into()),
+                    ver: Some("1".into()),
                 }),
                 UsbFrame::Diagnostic(expected_sample()),
             ]
@@ -625,6 +634,8 @@ mod tests {
                     model,
                     protocol: 1,
                     firmware: None,
+                    cal: None,
+                    ver: None,
                 }))
             );
         }
@@ -637,6 +648,8 @@ mod tests {
                     model: StationModel::T210,
                     protocol: 1,
                     firmware: Some(firmware.into()),
+                    cal: None,
+                    ver: None,
                 }))
             );
         }
@@ -647,6 +660,8 @@ mod tests {
             "device_info model=T210 protocol=2",
             "device_info model=T210 protocol=1 fw=",
             "device_info model=T210 protocol=1 fw=9 fw=1000",
+            "device_info model=T210 protocol=1 cal=Nepto cal=Other",
+            "device_info model=T210 protocol=1 ver=1 ver=2",
             "device_info model=T210 protocol=1 fw=versié",
             "device_info model=T210 protocol=1 fw=t210_full_tuning_ref109 ABORTED",
         ] {

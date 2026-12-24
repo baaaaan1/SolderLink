@@ -139,6 +139,8 @@ enum Phase {
 pub(crate) struct Installed {
     uid: String,
     version: u32,
+    cal: Option<String>,
+    ver: Option<String>,
     port_name: String,
     identity: UsbIdentity,
 }
@@ -223,8 +225,19 @@ mod windows {
 
     struct CdcInfo {
         uid: String,
-        version: u32,
+        fw: u32,
+        cal: Option<String>,
+        ver: Option<String>,
         rearm: bool,
+    }
+
+    impl CdcInfo {
+        fn check_package_version(&self, version: u32) -> Result<(), UpdateError> {
+            if version < self.fw {
+                return Err(UpdateError::Rollback);
+            }
+            Ok(())
+        }
     }
 
     fn valid_uid(uid: &str) -> bool {
@@ -301,7 +314,7 @@ mod windows {
             .filter(|uid| valid_uid(uid))
             .ok_or_else(|| device_error("Station serial number is invalid"))?
             .to_ascii_uppercase();
-        let version = field(info, "fw")
+        let fw = field(info, "fw")
             .and_then(|value| value.parse().ok())
             .ok_or_else(|| device_error("Station version is invalid"))?;
         let rearm = match field(info, "rearm") {
@@ -311,7 +324,13 @@ mod windows {
         };
         Ok(CdcInfo {
             uid,
-            version,
+            fw,
+            cal: field(info, "cal")
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned),
+            ver: field(info, "ver")
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned),
             rearm,
         })
     }
@@ -576,7 +595,7 @@ mod windows {
     }
 
     fn verify_reconnected(info: &CdcInfo, version: u32) -> Result<(), UpdateError> {
-        if info.version != version || !info.rearm {
+        if info.fw != version || !info.rearm {
             return Err(UpdateError::Device(
                 "Station returned an unexpected firmware version or heater rearm state".into(),
             ));
@@ -613,9 +632,7 @@ mod windows {
                 }
                 let mut cdc = serial(&name)?;
                 let info = identify(&mut cdc)?;
-                if package.version < info.version {
-                    return Err(UpdateError::Rollback);
-                }
+                info.check_package_version(package.version)?;
                 if requires_serial_backup(history, &info.uid, backed_up_uid) {
                     return Ok(UpdateOutcome::SerialBackupRequired { uid: info.uid });
                 }
@@ -692,7 +709,9 @@ mod windows {
         Ok(UpdateOutcome::Installed {
             station: Installed {
                 uid,
-                version: info.version,
+                version: info.fw,
+                cal: info.cal,
+                ver: info.ver,
                 port_name,
                 identity,
             },
@@ -752,10 +771,26 @@ mod windows {
             Err(UpdateError::ProtocolUnsupported)
         ));
         let mut cdc = parse_cdc_info(&format!("{info} protocol=3 error=0")).unwrap();
+        assert_eq!(cdc.cal, None);
+        assert_eq!(cdc.ver, None);
         assert!(verify_reconnected(&cdc, 42).is_ok());
         assert!(verify_reconnected(&cdc, 43).is_err());
         cdc.rearm = false;
         assert!(verify_reconnected(&cdc, 42).is_err());
+    }
+
+    #[test]
+    fn cdc_display_version_does_not_change_usb_update_order_or_verification() {
+        let info = "t210_update info uid=012345ABCDEF model=30313254 hw_rev=1 protocol=3 fw=11 cal=Nepto ver=1 rearm=1";
+        let cdc = parse_cdc_info(info).unwrap();
+        assert_eq!(cdc.cal.as_deref(), Some("Nepto"));
+        assert_eq!(cdc.ver.as_deref(), Some("1"));
+        assert_eq!(cdc.check_package_version(10), Err(UpdateError::Rollback));
+        assert!(cdc.check_package_version(11).is_ok());
+        assert!(cdc.check_package_version(12).is_ok());
+        assert!(verify_reconnected(&cdc, 11).is_ok());
+        assert!(verify_reconnected(&cdc, 1).is_err());
+        assert!(parse_cdc_info(&info.replace("fw=11 ", "")).is_err());
     }
 
     #[test]

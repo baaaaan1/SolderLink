@@ -20,6 +20,8 @@
   import TitleBar from './TitleBar.svelte';
   import {
     connectUsbTelemetry,
+    deviceInfoForEvent,
+    formatFirmwareIdentity,
     formatUsbPort,
     hasReading,
     HISTORY_MS,
@@ -232,8 +234,7 @@
       return [capture];
     }
 
-    const firmware = usbDeviceInfo?.firmware;
-    const firmwareLabel = firmware && /^[0-9]+$/.test(firmware) ? `v${firmware}` : firmware;
+    const firmwareLabel = usbDeviceInfo && formatFirmwareIdentity(usbDeviceInfo, usbDeviceInfo.firmware);
     const showNextionPower = usbRuntime || hasReading(plot.usb?.heaterDutyPercent);
     const groups: DiagnosticGroup[] = [
       {
@@ -380,13 +381,8 @@
   }
 
   function onUsbEvent(event: UsbMonitorEvent) {
-    if ('deviceInfo' in event) {
-      usbDeviceInfo = event.deviceInfo;
-      return;
-    }
-    if (event.state === 'waiting' || event.state === 'reconnecting' || event.state === 'disconnected') {
-      usbDeviceInfo = undefined;
-    }
+    usbDeviceInfo = deviceInfoForEvent(usbDeviceInfo, event);
+    if ('deviceInfo' in event) return;
     const portName = event.portName;
     if (portName && (portName !== selectedPort || !selectedUsbPort)) {
       if (portName !== selectedPort) manuallySelectedPort = false;

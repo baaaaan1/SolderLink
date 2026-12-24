@@ -74,13 +74,31 @@ export interface UsbTelemetryEvent {
   stationSerialSaved?: boolean;
 }
 
-export interface UsbDeviceInfo {
+export interface FirmwareIdentity {
+  cal: string | null;
+  ver: string | null;
+}
+
+export interface UsbDeviceInfo extends FirmwareIdentity {
   model: 'T210' | 'T115' | 'T245' | 'T12';
   protocol: 1;
   firmware: string | null;
 }
 
 export type UsbMonitorEvent = UsbTelemetryEvent | { deviceInfo: UsbDeviceInfo };
+
+export function formatFirmwareIdentity({ cal, ver }: FirmwareIdentity, fw: string | number | null): string | null {
+  const version = ver ?? fw?.toString();
+  if (!version) return cal;
+  const label = /^[0-9]+$/.test(version) ? `v${version}` : version;
+  return cal ? `${cal} ${label}` : label;
+}
+
+export function deviceInfoForEvent(current: UsbDeviceInfo | undefined, event: UsbMonitorEvent): UsbDeviceInfo | undefined {
+  if ('deviceInfo' in event) return event.deviceInfo;
+  if (event.state === 'waiting' || event.state === 'reconnecting' || event.state === 'disconnected') return undefined;
+  return current;
+}
 
 export type PlotSample = Omit<TelemetrySample, 'state'> & {
   state: DeviceState | null;

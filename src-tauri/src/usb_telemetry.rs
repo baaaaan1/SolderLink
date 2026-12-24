@@ -992,7 +992,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(event).unwrap(),
             serde_json::json!({
-                "deviceInfo": { "model": "T210", "protocol": 1, "firmware": "9" }
+                "deviceInfo": { "model": "T210", "protocol": 1, "firmware": "9", "cal": null, "ver": null }
             })
         );
 

@@ -1,5 +1,5 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
-import type { UsbIdentity } from './telemetry';
+import type { FirmwareIdentity, UsbIdentity } from './telemetry';
 
 export type FirmwarePhase =
   | 'checking' | 'switching' | 'waitingForHid' | 'sendingManifest' | 'writing' | 'verifying' | 'reconnecting';
@@ -11,7 +11,7 @@ export type FirmwareProgress = {
   uid: string | null;
 };
 
-export type FirmwareResult = {
+export type FirmwareResult = FirmwareIdentity & {
   uid: string;
   version: number;
   portName: string;

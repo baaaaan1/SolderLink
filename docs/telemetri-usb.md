@@ -2,7 +2,11 @@
 
 [← Indeks dokumentasi](README.md) · [Panduan penggunaan](penggunaan.md#hubungkan-stasiun-melalui-usb) · [Fixture dan pengujian](pengujian.md#fixture-telemetri)
 
-[Format yang didukung](#format-yang-didukung) · [Identitas stasiun](#identitas-stasiun) · [Contoh frame](#contoh-frame) · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Diagnostik](#diagnostik-operasi) · [Frame t210_ui](#frame-pasangan-nextion) · [Status Monitor](#kapan-data-muncul-di-monitor)
+🔌 **Protokol** · [Format yang didukung](#format-yang-didukung) · [Identitas stasiun](#identitas-stasiun) · [Contoh frame](#contoh-frame)
+
+🔎 **Kolom diagnostik** · [Pembacaan ADC](#identitas-dan-pembacaan-adc) · [Masukan dan waktu](#masukan-sleep-heater-dan-waktu) · [Status operasi](#diagnostik-operasi)
+
+📈 **Monitor** · [Frame `t210_ui`](#frame-pasangan-nextion) · [Ketersediaan data](#kapan-data-muncul-di-monitor)
 
 SolderLink membuka port COM pada **115200 baud, 8N1**, lalu mengaktifkan **DTR**. Setiap frame telemetri memakai satu baris teks ASCII dengan token yang dipisahkan spasi. Parser menerima baris yang diakhiri `\r\n` atau `\n`, dengan batas **640 byte sebelum `\n`**, termasuk `\r` jika memakai CRLF. [Parser Live USB](../src-tauri/src/usb_frame.rs)
 
@@ -20,6 +24,7 @@ Parser mengabaikan CSV T210 Connect lama. [Cuplikan CSV lama](../src-tauri/tests
 Firmware yang mendukung `device_info` mengirim banner saat USB CDC siap dengan DTR aktif. Banner diulang sekitar sekali per detik saat TX tersedia, termasuk saat **USB Monitoring** dimatikan. SolderLink membaca banner secara pasif.
 
 ```text
+device_info model=T210 protocol=1 fw=11 cal=Nepto ver=1
 device_info model=T210 protocol=1 fw=9
 device_info model=T210 protocol=1 fw=bench
 ```
@@ -28,7 +33,14 @@ device_info model=T210 protocol=1 fw=bench
 | --- | --- |
 | `model` | Model perangkat. Nilai yang didukung adalah `T210`, `T115`, `T245`, dan `T12`. |
 | `protocol` | Versi format banner. SolderLink menerima `1`. |
-| `fw` | Versi firmware atau ID profil. Nilai yang seluruhnya terdiri dari digit tampil dengan awalan `v`, misalnya `9` → `v9` dan `1000` → `v1000`. ID seperti `bench`, `bench_service`, atau `diagnostic_off` tampil apa adanya. Banner lama tanpa `fw` tetap diterima. |
+| `cal` | Nama kalibrasi opsional yang ditampilkan sebelum versi. |
+| `ver` | Versi opsional untuk tampilan. Jika kosong, SolderLink memakai `fw`. |
+| `fw` | Nomor urut firmware USB atau ID profil diagnostik. Banner lama tanpa `fw` tetap diterima. |
+
+Ketiga contoh di atas tampil sebagai **Nepto v1**, **v9**, dan **bench**. SolderLink menambahkan awalan `v` untuk versi numerik dan mempertahankan ID seperti `bench_service` apa adanya.
+
+> [!NOTE]
+> Setelah pemasangan, panel **Firmware** memakai aturan tampilan yang sama untuk respons `t210_update info` dari `GET_INFO`. Updater membandingkan nomor urut paket dengan `fw` sebelum transfer dan memverifikasi `fw` setelah stasiun kembali ke CDC.
 
 Parser mengumpulkan data hingga `\n`, membuang `\r` di akhir baris, lalu membaca token `key=value` setelah awalan `device_info `. Urutan token boleh berubah. Identitas berlaku selama koneksi USB tersebut dan dikosongkan saat putus. Status pembacaan dan grafik mengikuti frame telemetri. [Tampilan versi di Diagnostics](penggunaan.md#lihat-versi-firmware-stasiun)
 
