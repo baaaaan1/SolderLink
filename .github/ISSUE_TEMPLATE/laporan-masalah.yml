@@ -1,12 +1,12 @@
 name: Laporan masalah
-description: Laporkan masalah instalasi, Monitor, atau pembaruan SolderLink.
+description: Laporkan masalah instalasi, Monitor, pembaruan, atau mode dev SolderLink.
 body:
   - type: markdown
     attributes:
       value: |
         🐛 [Cari laporan serupa](https://github.com/baaaaan1/SolderLink/issues) sebelum membuat issue.
 
-        📖 [Petunjuk instalasi](https://github.com/baaaaan1/SolderLink#instalasi) · [Panduan penggunaan](https://github.com/baaaaan1/SolderLink/blob/main/docs/penggunaan.md)
+        📖 [Instalasi](https://github.com/baaaaan1/SolderLink#instalasi) · [Panduan penggunaan](https://github.com/baaaaan1/SolderLink/blob/main/docs/penggunaan.md) · [Panduan kontribusi](https://github.com/baaaaan1/SolderLink/blob/main/CONTRIBUTING.md#laporkan-masalah)
 
   - type: dropdown
     id: area
@@ -17,6 +17,7 @@ body:
         - Monitor (Mock)
         - Pembaruan firmware stasiun
         - Instalasi atau pembaruan aplikasi
+        - Pengembangan (tauri dev)
         - Tampilan atau lainnya
     validations:
       required: true
@@ -25,7 +26,7 @@ body:
     id: environment
     attributes:
       label: Versi SolderLink dan Windows
-      description: Versi aplikasi tersedia di Bantuan → Tentang atau Help → About.
+      description: Lihat Bantuan → Tentang atau Help → About. Jika aplikasi gagal terbuka, gunakan versi installer atau versi di package.json.
       placeholder: SolderLink x.y.z, Windows 11 24H2
     validations:
       required: true
@@ -37,8 +38,8 @@ body:
       description: Tulis langkah yang Anda lakukan hingga masalah muncul.
       placeholder: |
         1. Buka SolderLink.
-        2. Pilih menu …
-        3. …
+        2. Pilih Koneksi → Live USB.
+        3. Pilih port COM dan klik Sambungkan.
     validations:
       required: true
 
@@ -62,8 +63,9 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostik dan tangkapan layar
-      description: >-
-        Untuk Live USB, sertakan model stasiun, versi dari Diagnostics → Station jika tersedia,
-        nomor port COM, kondisi USB Monitoring, dan pesan Diagnostics yang relevan.
-        Untuk pembaruan firmware, sertakan tahap terakhir dan pesan yang ditampilkan aplikasi.
-        Samarkan nomor seri dan data pribadi sebelum melampirkan log atau tangkapan layar.
+      description: |
+        - 🔌 Live USB — Sertakan model, versi dari Diagnostics → Station, port COM, dan kondisi USB Monitoring.
+        - 🔄 Firmware — Sertakan tahap terakhir dan pesan yang ditampilkan aplikasi.
+        - 🖥️ Tampilan atau mode dev — Sertakan ukuran jendela, skala DPI, perintah, dan pesan konsol yang relevan.
+
+        Samarkan nomor seri dan data pribadi sebelum mengunggah log atau tangkapan layar.

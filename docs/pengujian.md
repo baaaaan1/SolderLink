@@ -2,22 +2,28 @@
 
 [← Indeks dokumentasi](README.md) · [Panduan kontribusi](../CONTRIBUTING.md) · [Telemetri USB](telemetri-usb.md) · [Rilis Windows](rilis-windows.md)
 
-[Pemeriksaan otomatis](#pemeriksaan-otomatis) · [Fixture](#fixture-telemetri) · [Uji Diagnostics](#uji-tampilan-diagnostics) · [Uji Live USB](#uji-live-usb-di-windows) · [Uji identitas firmware](#uji-identitas-firmware) · [Uji pembaruan firmware](#uji-pembaruan-firmware-di-windows) · [Catatan bilah judul](#catatan-verifikasi-bilah-judul)
+🧪 **Tes otomatis** · [Perintah](#pemeriksaan-otomatis) · [Cuplikan telemetri](#fixture-telemetri)
+
+🖥️ **Antarmuka** · [Diagnostics](#uji-tampilan-diagnostics) · [Catatan bilah judul](#catatan-verifikasi-bilah-judul)
+
+🔌 **Perangkat** · [Live USB](#uji-live-usb-di-windows) · [Identitas firmware](#uji-identitas-firmware) · [Pembaruan firmware](#uji-pembaruan-firmware-di-windows)
 
 ## Pemeriksaan otomatis
 
-Jalankan perintah berikut di PowerShell dari direktori yang tercantum setelah memasang dependensi.
+Pasang dependensi dengan `npm ci` di akar repositori. Jalankan perintah berikut di PowerShell menggunakan Node.js 22.12 atau lebih baru dalam seri 22. [Prasyarat](../README.md#prasyarat)
 
 | Bagian | Direktori | Perintah |
 | --- | --- | --- |
 | Pemeriksaan frontend | Akar repositori | `npm run check` |
+| Identitas firmware dan pergantian stasiun | Akar repositori | `node --experimental-strip-types --test tests/firmware-identity.test.mjs` |
 | Kompilasi frontend | Akar repositori | `npm run build` |
 | Format Rust | `src-tauri/` | `cargo fmt --check` |
 | Tes Rust | `src-tauri/` | `cargo test --locked` |
 
-Tes Rust mencakup status **Mock**, pembacaan 0% dan data kosong, parser USB, pemasangan frame, logika sambung ulang, label port COM, serta pemulihan ukuran dan posisi jendela. Tes banner `device_info` mencakup data yang terbagi antarbacaan USB, versi numerik, ID profil, dan telemetri yang kedaluwarsa meski banner masih diterima.
-
-Tes updater memeriksa paket v3, perubahan manifest, tanda tangan atau citra, kunci yang hilang atau salah, penolakan paket v1/v2, batas versi jurnal, ACK CDC setelah persetujuan dan konfirmasi pemanas OFF, serta pemulihan transfer HID dengan transport simulasi.
+- **Frontend** menguji label firmware, versi cadangan, ID diagnostik, dan pengosongan identitas saat koneksi terputus. [Tes identitas](../tests/firmware-identity.test.mjs)
+- **Monitor** menguji simulasi, pembacaan nol dan data kosong, frame terpotong, pasangan frame, sambung ulang, dan label port COM. Banner `device_info` dapat terus masuk saat telemetri kedaluwarsa. [Parser](../src-tauri/src/usb_frame.rs) · [Telemetri](../src-tauri/src/usb_telemetry.rs)
+- **Updater** menguji paket v3, manifest, tanda tangan, citra, kunci yang hilang atau salah, penolakan paket v1/v2, batas versi jurnal, persetujuan pemanas OFF, serta pemulihan transfer HID dengan simulasi. [Tes pembaruan](../src-tauri/src/station_firmware.rs)
+- **Jendela** menguji pemulihan ukuran dan posisi saat monitor atau skala DPI berubah. [Tes penempatan jendela](../src-tauri/src/window_placement.rs)
 
 ## Fixture telemetri
 
@@ -46,21 +52,28 @@ Catat versi aplikasi, Windows, build firmware, dan nomor COM saat melaporkan has
 
 ### Uji identitas firmware
 
-1. Sambungkan stasiun yang mengirim `device_info`. Di **Monitor → Diagnostics → Station**, cocokkan model dan versi dengan firmware yang dipasang. Periksa awalan `v` untuk versi numerik dan tampilan ID profil apa adanya.
+1. Sambungkan stasiun yang mengirim `device_info`. Di **Monitor → Diagnostics → Station**, cocokkan model dan versi. Contoh `fw=11 cal=Nepto ver=1` harus tampil sebagai **Nepto v1**. Firmware lama dengan `fw=9` tampil sebagai **v9**, sedangkan `fw=bench` tampil sebagai **bench**.
 2. Aktifkan **Sambung Ulang Otomatis**, lalu matikan **USB Monitoring** pada stasiun. Tunggu lebih dari tiga detik. Pastikan model dan versi masih tampil, grafik berhenti menerima sampel baru, dan aplikasi tidak membuka ulang port selama banner masih diterima.
 3. Putuskan koneksi atau cabut kabel. Pastikan model dan versi hilang. Sambungkan kembali dan pastikan keduanya muncul dari banner sesi baru, termasuk saat **USB Monitoring** masih mati.
+4. Hubungkan stasiun kedua. Pastikan identitas mengikuti banner perangkat kedua. Jika stasiun kedua tidak mengirim banner, periksa bahwa identitas sebelumnya sudah kosong.
 
 [Format banner `device_info`](telemetri-usb.md#identitas-stasiun)
 
 ## Uji pembaruan firmware di Windows
 
-Dengan Live USB tersambung, coba pilih `firmware.bin` melalui opsi semua file jika pemilih file menyediakannya. Pastikan panel menjelaskan bahwa file perlu dikemas dan ditandatangani sebagai `.t210`, tombol pasang tetap nonaktif, dan monitor terus menerima data. Pilih paket `.t210` untuk memastikan pesan pemilihan sebelumnya hilang.
+Gunakan instalasi baru, stasiun dengan bootloader v3, dan paket resmi bertanda tangan. [Langkah pembaruan firmware](penggunaan.md#perbarui-firmware-stasiun)
 
-Untuk memverifikasi rilis, gunakan instalasi baru dan ikuti [langkah pembaruan firmware](penggunaan.md#perbarui-firmware-stasiun) dengan stasiun v3 dan paket resmi bertanda tangan. Pastikan aplikasi menerima paket resmi tanpa file `t210-public.key` di folder data pengguna. Pastikan paket yang gagal diverifikasi tidak memutus monitor atau memindahkan stasiun ke bootloader. Uji persetujuan melalui **ATAS**, pembatalan melalui **BAWAH**, dan waktu persetujuan habis. Untuk paket valid dan persetujuan yang berhasil, periksa bahwa aplikasi menemukan bootloader dengan nomor seri yang sama dan stasiun melaporkan versi yang sesuai serta `rearm=1` setelah tersambung kembali. Dengan **Live USB** dipilih, periksa bahwa monitor melanjutkan telemetri setelah verifikasi, termasuk saat **Sambung Ulang Otomatis** nonaktif atau nomor COM berubah.
+| Skenario | Hasil yang diharapkan |
+| --- | --- |
+| Pilih `firmware.bin` jika pemilih berkas mendukung opsi semua berkas. | Panel meminta paket `.t210` bertanda tangan. Tombol pasang tetap nonaktif dan Monitor terus menerima data. Pesan hilang setelah memilih `.t210`. |
+| Periksa paket resmi dan paket yang gagal diverifikasi. | Aplikasi menerima paket resmi dengan kunci tertanam. Paket yang gagal diverifikasi tidak memutus Monitor atau mengalihkan stasiun ke bootloader. |
+| Uji **ATAS**, **BAWAH**, dan batas waktu persetujuan. | Transfer hanya dimulai setelah persetujuan dan konfirmasi pemanas OFF. Bootloader melaporkan nomor seri yang sama. |
+| Selesaikan pemasangan dan tunggu stasiun kembali ke CDC. | Respons `GET_INFO` berisi `fw` yang cocok dengan nomor urut paket serta `rearm=1`. Panel menampilkan identitas firmware sesuai `cal` dan `ver` jika tersedia. |
+| Ulangi dengan **Live USB** aktif, **Sambung Ulang Otomatis** nonaktif, atau nomor COM berubah. | Monitor melanjutkan telemetri setelah verifikasi. |
+| Uji cabut dan pasang ulang kabel. Jika transfer terputus dan stasiun tetap di HID v3, gunakan **Pemulihan USB**. | Catat tahap saat transfer terputus dan hasil pemulihan. |
+| Sambungkan stasiun pertama dua kali dan stasiun kedua sekali. Buka ulang aplikasi dan pilih **Firmware → Pemulihan USB**. | Setiap nomor seri muncul sekali. Pilihan mengisi kolom nomor seri yang masih bisa diedit. |
 
-Uji cabut dan pasang ulang kabel serta alur **Pemulihan USB** jika transfer terputus dan stasiun masih berada dalam bootloader. Catat tahap yang dilaporkan, hasil pemulihan, dan skenario yang belum dijalankan.
-
-Untuk memeriksa riwayat, buat koneksi Live USB ke stasiun pertama dua kali dan ke stasiun kedua sekali. Buka ulang aplikasi, lalu buka **Firmware → Pemulihan USB**. Pastikan setiap nomor seri muncul sekali dan setiap pilihan mengisi kolom nomor seri yang masih bisa diedit.
+Catat hasil dan skenario yang belum diuji dalam laporan pengujian.
 
 ## Catatan verifikasi bilah judul
 

@@ -1,19 +1,27 @@
-# Dependensi dan hasil build frontend
+# Frontend · dependensi, cache, dan hasil kompilasi
 /node_modules/
 /.npm/
 /.vite/
 /dist/
 *.tsbuildinfo
 
-# Hasil build dan konfigurasi lokal Rust/Tauri
+# Rust dan Tauri · hasil kompilasi, skema, dan konfigurasi lokal
 /src-tauri/target/
 /src-tauri/gen/
 /src-tauri/.cargo/config
 /src-tauri/.cargo/config.toml
 
-# Artefak rilis
+# Rilis Windows · konfigurasi sementara dan artefak updater
 /src-tauri/tauri.release.json
 /latest.json
+/*-setup.exe
+/*-setup.exe.sig
+
+# Firmware · paket lokal dan rekaman USB mentah
+/*.t210
+/firmware.bin
+/captures/
+# Simpan cuplikan uji di src-tauri/tests/fixtures/.
 
 # Kunci penandatanganan dan salinan kunci lokal
 .keys/
@@ -24,11 +32,10 @@ t210-link.key.pub
 solderlink.key
 solderlink.key.pub
 
-# Variabel lingkungan dan konfigurasi mesin lokal
+# Variabel lingkungan · izinkan templat tanpa rahasia
 .env
 .env.*
 *.local
-# Templat tanpa rahasia boleh dimasukkan ke Git.
 !.env.example
 !.env.*.example
 
@@ -40,10 +47,7 @@ pnpm-debug.log*
 /window-placement.*.tmp
 /station-usb-serials.txt
 
-# Rekaman USB mentah. Simpan fixture terpilih di src-tauri/tests/fixtures/.
-/captures/
-
-# Berkas sementara editor dan metadata sistem operasi
+# Editor dan sistem operasi
 /.history/
 *.swp
 *.swo
@@ -53,7 +57,7 @@ ehthumbs.db
 Desktop.ini
 .DS_Store
 
-# Panduan, skill, dan pengaturan agen lokal
+# Panduan dan pengaturan agen lokal
 /AGENTS.md
 /.agent/
 /.agents/

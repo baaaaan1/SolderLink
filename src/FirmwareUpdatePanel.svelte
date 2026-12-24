@@ -6,7 +6,7 @@
   import {
     isFirmwareUid, type FirmwareError, type FirmwarePackageSelectionError, type FirmwareProgress, type FirmwareResult,
   } from './stationFirmware';
-  import { formatUsbPort, type UsbPort } from './telemetry';
+  import { formatFirmwareIdentity, formatUsbPort, type UsbPort } from './telemetry';
 
   type Props = {
     messages: Messages['firmware'];
@@ -316,7 +316,7 @@
 
           {#if result && !busy}
             <dl class="result-details">
-              <div><dt>{messages.version}</dt><dd>{result.version}</dd></div>
+              <div><dt>{messages.version}</dt><dd>{formatFirmwareIdentity(result, result.version)}</dd></div>
               <div><dt>{messages.port}</dt><dd>{result.portName}</dd></div>
               <div><dt>{messages.uid}</dt><dd>{result.uid}</dd></div>
             </dl>

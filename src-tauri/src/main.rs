@@ -20,6 +20,20 @@ fn open_project_repository() -> Result<(), String> {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    if cfg!(windows) && tauri::is_dev() {
+        // Keep the development WebView2 profile independent of the installed app.
+        let config = context.config_mut();
+        if let Some(main) = config
+            .app
+            .windows
+            .iter_mut()
+            .find(|window| window.label == "main")
+        {
+            main.data_directory = Some(std::path::Path::new(&config.identifier).join("dev"));
+        }
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app_update::AppUpdater::default())
@@ -60,6 +74,6 @@ fn main() {
                 });
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("failed to run SolderLink");
 }
